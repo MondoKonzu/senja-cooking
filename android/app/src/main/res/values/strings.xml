@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launcher name; matches appTitle in lib/l10n/app_*.arb. -->
+    <string name="app_name">Senja</string>
+</resources>
