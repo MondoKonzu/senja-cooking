@@ -20,6 +20,8 @@
   "untitled": "Senza titolo",
   "drafts": "Bozze",
   "draft": "Bozza",
+  "publish": "Pubblica",
+  "draftReadHint": "Non compare nella Home, nella ricerca, nelle raccolte né in Cucina.",
   "minutes": "{count} min",
   "servingsCount": "{count, plural, =1{1 porzione} other{{count} porzioni}}",
   "newRecipe": "Nuova ricetta",

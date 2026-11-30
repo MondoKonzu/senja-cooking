@@ -20,6 +20,7 @@ import 'package:senja/data/recipe_repository.dart';
 import 'package:senja/data/settings_storage.dart';
 import 'package:senja/domain/collection_sort.dart';
 import 'package:senja/ui/cook/cook_page.dart';
+import 'package:senja/ui/recipes/recipe_detail_page.dart';
 import 'package:senja/domain/recipe_input.dart';
 import 'package:senja/domain/season.dart';
 import 'package:senja/domain/units.dart';
@@ -89,6 +90,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ListTile, option));
     await tester.pumpAndSettle();
+  }
+
+  /// Picks an action from the recipe page's overflow menu.
+  Future<void> recipeMenu(WidgetTester tester, String action) async {
+    await tester.tap(find.byTooltip('Show menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, action));
   }
 
   testWidgets('shows the tabs', (tester) async {
@@ -346,7 +354,7 @@ void main() {
     expect(find.text('Tools'), findsOneWidget);
     expect(find.text('Mortar'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Delete'));
+    await recipeMenu(tester, 'Delete');
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await tester.pumpAndSettle();
@@ -610,10 +618,10 @@ void main() {
     await tester.pump();
     await saveAs(tester, 'Draft');
 
-    // Back past the detail page, on the list.
-    expect(find.byTooltip('Edit'), findsNothing);
+    // Back on the recipe page, which now shows the draft.
+    expect(find.byTooltip('Edit'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Publish'), findsOneWidget);
     expect(find.text('Moved to drafts'), findsOneWidget);
-    expect(find.text('Drafts'), findsOneWidget);
     var saved = await db.select(db.recipes).getSingle();
     expect(saved.isDraft, isTrue);
     expect(await db.select(db.steps).get(), isEmpty);
@@ -624,7 +632,47 @@ void main() {
     await tester.pumpAndSettle();
     saved = await db.select(db.recipes).getSingle();
     expect(saved.isDraft, isFalse);
+    expect(find.widgetWithText(FilledButton, 'Publish'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     expect(find.text('Drafts'), findsNothing);
+  });
+
+  testWidgets('drafts open in read mode and can be published from there',
+      (tester) async {
+    final repo = RecipeRepository(db, PhotoStorage(tmp));
+    await repo.save(null, const RecipeInput(title: 'Pesto'));
+
+    await pumpApp(tester);
+    await tester.tap(find.text('Recipes').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pesto'));
+    await tester.pumpAndSettle();
+
+    // Read mode, with the title in the page and a way to publish.
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Pesto'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Publish'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add at least one ingredient or step'), findsOneWidget);
+    expect((await db.select(db.recipes).getSingle()).isDraft, isTrue);
+
+    // Publishing from the editor goes back to this same page.
+    await tester.tap(find.byTooltip('Edit'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Step 1'), 'Blend');
+    await tester.pump();
+    await saveAs(tester, 'Recipe');
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Blend'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Publish'), findsNothing);
+    expect((await db.select(db.recipes).getSingle()).isDraft, isFalse);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Drafts'), findsNothing,
+        reason: 'one recipe page on the stack, now back on the list');
+    expect(find.text('All recipes'), findsOneWidget);
   });
 
   testWidgets('invalid edits to a published recipe are not saved',
@@ -674,7 +722,7 @@ void main() {
     expect(find.text('Summer'), findsOneWidget);
     expect(find.text('Quick'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Add to collection'));
+    await recipeMenu(tester, 'Add to collection');
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ListTile, 'New collection'));
     await tester.pumpAndSettle();
@@ -1005,7 +1053,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Pesto'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Delete'));
+    await recipeMenu(tester, 'Delete');
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await tester.pumpAndSettle();
@@ -1040,7 +1088,7 @@ void main() {
     await tester.tap(find.text('Pasta e fagioli'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Share'));
+    await recipeMenu(tester, 'Share');
     await tester.pumpAndSettle();
     expect(find.text('Share recipe'), findsOneWidget);
     await tester.tap(find.text('As text'));
@@ -1057,7 +1105,7 @@ Steps
 1. Cook the beans
 2. Add the pasta''');
 
-    await tester.tap(find.byTooltip('Share'));
+    await recipeMenu(tester, 'Share');
     await tester.pumpAndSettle();
     await tester.tap(find.text('As recipe file'));
     await tester.pumpAndSettle();
@@ -1176,7 +1224,7 @@ Steps
     // Nothing to ask: it's published and opens right away.
     expect(find.text('Imported: 1 new, 0 updated, 0 unchanged'),
         findsOneWidget);
-    expect(find.widgetWithText(AppBar, 'Tiramisu'), findsOneWidget);
+    expect(find.widgetWithText(RecipeDetailPage, 'Tiramisu'), findsOneWidget);
     final [recipe] = await db.select(db.recipes).get();
     expect(recipe.isDraft, isFalse);
     await tester.pageBack();
@@ -1426,7 +1474,7 @@ Steps
     await tester.pumpAndSettle();
     expect(find.text('Imported: 1 new, 0 updated, 0 unchanged'),
         findsOneWidget);
-    expect(find.widgetWithText(AppBar, 'Focaccia'), findsOneWidget);
+    expect(find.widgetWithText(RecipeDetailPage, 'Focaccia'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
 

@@ -72,6 +72,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get draft => 'Draft';
 
   @override
+  String get publish => 'Publish';
+
+  @override
+  String get draftReadHint =>
+      'Not shown on Home, in search, collections or Cook.';
+
+  @override
   String minutes(int count) {
     return '$count min';
   }

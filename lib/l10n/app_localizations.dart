@@ -218,6 +218,18 @@ abstract class AppLocalizations {
   /// **'Draft'**
   String get draft;
 
+  /// No description provided for @publish.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish'**
+  String get publish;
+
+  /// No description provided for @draftReadHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Not shown on Home, in search, collections or Cook.'**
+  String get draftReadHint;
+
   /// No description provided for @minutes.
   ///
   /// In en, this message translates to:

@@ -72,6 +72,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get draft => 'Bozza';
 
   @override
+  String get publish => 'Pubblica';
+
+  @override
+  String get draftReadHint =>
+      'Non compare nella Home, nella ricerca, nelle raccolte né in Cucina.';
+
+  @override
   String minutes(int count) {
     return '$count min';
   }

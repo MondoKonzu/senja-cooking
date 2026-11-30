@@ -21,6 +21,8 @@
   "untitled": "Untitled",
   "drafts": "Drafts",
   "draft": "Draft",
+  "publish": "Publish",
+  "draftReadHint": "Not shown on Home, in search, collections or Cook.",
   "minutes": "{count} min",
   "@minutes": {"placeholders": {"count": {"type": "int"}}},
   "servingsCount": "{count, plural, =1{1 serving} other{{count} servings}}",

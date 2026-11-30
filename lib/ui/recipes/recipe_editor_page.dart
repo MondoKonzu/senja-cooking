@@ -29,9 +29,15 @@ import 'recipe_detail_page.dart';
 /// `true` so [RecipeDetailPage] closes too. Collections are not edited here;
 /// see [CollectionRepository].
 class RecipeEditorPage extends ConsumerStatefulWidget {
-  const RecipeEditorPage({super.key, this.recipeId});
+  const RecipeEditorPage(
+      {super.key, this.recipeId, this.openDetailOnPublish = true});
 
   final int? recipeId;
+
+  /// Whether publishing replaces the editor with the recipe's page. False
+  /// when the editor was opened from that page, which publishing just pops
+  /// back to.
+  final bool openDetailOnPublish;
 
   @override
   ConsumerState<RecipeEditorPage> createState() => _RecipeEditorPageState();
@@ -246,8 +252,12 @@ class _RecipeEditorPageState extends ConsumerState<RecipeEditorPage>
       return;
     }
     final id = _id!;
-    navigator.pushReplacement(MaterialPageRoute(
-        builder: (_) => RecipeDetailPage(recipeId: id)));
+    if (widget.openDetailOnPublish) {
+      navigator.pushReplacement(MaterialPageRoute(
+          builder: (_) => RecipeDetailPage(recipeId: id)));
+    } else {
+      navigator.pop();
+    }
     messenger.showSnackBar(SnackBar(content: Text(l10n.published)));
   }
 
@@ -293,7 +303,7 @@ class _RecipeEditorPageState extends ConsumerState<RecipeEditorPage>
     await _saving;
     final id = _id!;
     await repo.unpublish(id);
-    navigator.pop(true);
+    navigator.pop();
     messenger.showSnackBar(SnackBar(
       content: Text(l10n.movedToDraft),
       action: SnackBarAction(

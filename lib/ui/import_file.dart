@@ -9,7 +9,6 @@ import '../data/recipe_file.dart';
 import '../data/recipe_import.dart';
 import '../l10n/app_localizations.dart';
 import 'recipes/recipe_detail_page.dart';
-import 'recipes/recipe_editor_page.dart';
 
 /// Lets the user pick a recipe file or library backup and imports it with
 /// [importFile].
@@ -90,7 +89,7 @@ Future<void> importFile(
     if (!preview.isLibrary &&
         preview.collections.isEmpty &&
         result.recipeIds.length == 1) {
-      await _openImportedRecipe(ref, navigator, result.recipeIds.single);
+      await _openImportedRecipe(navigator, result.recipeIds.single);
     }
   } on FormatException {
     messenger.showSnackBar(SnackBar(content: Text(l10n.importFailed)));
@@ -114,16 +113,9 @@ void _invalidateRestoredState(WidgetRef ref) {
     ..invalidate(lastShoppingListProvider);
 }
 
-Future<void> _openImportedRecipe(
-    WidgetRef ref, NavigatorState navigator, int id) async {
-  final details = await ref.read(recipeRepositoryProvider).getRecipe(id);
-  if (details == null) return;
-  await navigator.push(MaterialPageRoute(
-    builder: (_) => details.recipe.isDraft
-        ? RecipeEditorPage(recipeId: id)
-        : RecipeDetailPage(recipeId: id),
-  ));
-}
+Future<void> _openImportedRecipe(NavigatorState navigator, int id) =>
+    navigator.push(
+        MaterialPageRoute(builder: (_) => RecipeDetailPage(recipeId: id)));
 
 void _showFailed(BuildContext context) {
   final l10n = AppLocalizations.of(context);
