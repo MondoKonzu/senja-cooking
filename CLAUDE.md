@@ -32,6 +32,7 @@ flutter build apk --split-per-abi                          # release APKs, one p
 - Bump `version:` in `pubspec.yaml` for every release. The `+N` build number must go up, or Android refuses to install the update. Settings shows the installed version (`appVersionProvider`, `package_info_plus`).
 - Release builds are signed with the key in `~/.android-keys/senja-release.jks`, configured in `android/key.properties` (gitignored, like all keystores). Without that file a release build fails on purpose instead of falling back to the debug key (`android/app/build.gradle.kts`).
 - Never lose or change the key: Android only installs an update signed with the same key, and uninstalling to get around it deletes every recipe. Keep a backup of both files outside this machine.
+- Publishing: bump `version: X.Y.Z+N` in `pubspec.yaml`, commit and push, then run `tool/release.sh` (`--dry-run` builds without publishing, `--notes FILE` for the release notes, else GitHub generates them). It refuses a dirty tree, an unpushed HEAD, an existing tag or a build number not above the last release's, runs analyze and tests, builds the split APKs as `build/release/senja-X.Y.Z-<abi>.apk` plus `SHA256SUMS`, and after a confirmation creates the GitHub release `vX.Y.Z` on HEAD with `gh`. Users update through Obtainium, which compares the tag with the installed `versionName`: keep the tag `v` + the pubspec version name, and never publish APKs signed with another key.
 
 ## Architecture
 

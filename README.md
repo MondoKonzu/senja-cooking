@@ -2,6 +2,12 @@
 
 Senja is a local-first mobile app (Flutter) to store, organize, search and share your recipes. No accounts, no cloud, no tracking.
 
+## Install (Android)
+
+Signed APKs are attached to each [GitHub release](https://github.com/MondoKonzu/senja-cooking/releases), one per CPU type: `arm64-v8a` fits almost every recent phone.
+
+To get updates automatically, add the app to [Obtainium](https://github.com/ImranR98/Obtainium) with this repository's URL, `https://github.com/MondoKonzu/senja-cooking`.
+
 ## Principles
 
 - **Fully local**: no authentication, no sync, no backend. All data lives on the device.
