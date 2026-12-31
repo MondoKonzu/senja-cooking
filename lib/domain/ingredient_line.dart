@@ -108,6 +108,12 @@ IngredientInput parseIngredientLine(String line) {
   return (factor == 1 ? quantity : (quantity * factor).roundToDouble(), unit);
 }
 
+/// [name] without its preparation and size words ("Zenzero fresco" is
+/// "Zenzero", "fresh ginger" is "ginger"), as written otherwise: what
+/// the Cook tab groups ingredients under.
+String ingredientBaseName(String name) =>
+    _splitPreparation(name.replaceAll(RegExp(r'\s+'), ' ').trim()).$1;
+
 /// Takes preparation words off the start and end of [name]: leading ones
 /// as English writes them, trailing ones as Italian does (with "and"/"e"
 /// between two of them, and "a dadini" style phrases). Returns the rest and
@@ -166,7 +172,7 @@ final _preparation = {
   'minced', 'sliced', 'grated', 'shredded', 'peeled', 'crushed', 'halved',
   'quartered', 'cubed', 'julienned', 'trimmed', 'rinsed', 'drained',
   'softened', 'melted', 'beaten', 'sifted', 'packed', 'fresh', 'large',
-  'small', 'medium', 'deseeded', 'pitted', 'zested',
+  'small', 'medium', 'deseeded', 'pitted', 'zested', 'organic', 'ripe',
   // Italian, usually after the name, in every gender and number.
   for (final stem in [
     'tritat', 'sminuzzat', 'affettat', 'grattugiat', 'sbucciat', 'tagliat',
@@ -178,7 +184,8 @@ final _preparation = {
           !(stem == 'fresc' && (ending == 'i' || ending == 'e')))
         '$stem$ending',
   'fuso', 'fusa', 'fusi', 'fuse', 'grande', 'grandi', 'finemente',
-  'grossolanamente', 'sottilmente',
+  'grossolanamente', 'sottilmente', 'bio', 'biologico', 'biologica',
+  'biologici', 'biologiche', 'maturo', 'matura', 'maturi', 'mature',
 };
 
 const _fractions = {

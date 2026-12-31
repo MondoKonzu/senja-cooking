@@ -152,31 +152,31 @@ void main() {
     expect(find.text('1 of 2 ingredients'), findsOneWidget);
     expect(find.text('Missing: tomatoes, mozzarella'), findsOneWidget);
 
-    // Back to the list; typing narrows it, and typed names match plurals.
+    // Back to the list; typing only narrows it (nothing can be added).
     await tester.tap(find.text('Edit ingredients'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'nut');
     await tester.pumpAndSettle();
     expect(find.byType(CheckboxListTile), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'Pine nut');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.tap(find.widgetWithText(CheckboxListTile, 'pine nuts'));
     await tester.pumpAndSettle();
-    expect(
-        tester
-            .widget<CheckboxListTile>(
-                find.widgetWithText(CheckboxListTile, 'pine nuts'))
-            .value,
-        isTrue);
-    await tester.tap(find.text('Show 2 recipes'));
+    await tester.enterText(find.byType(TextField), 'chocolate');
     await tester.pumpAndSettle();
-    expect(find.text('You have everything'), findsOneWidget);
+    expect(find.text('No ingredients match'), findsOneWidget);
+    expect(find.text('Add "chocolate"'), findsNothing);
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pumpAndSettle();
+    expect(find.text('Show 2 recipes'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Missing ingredients'));
+    // How many may be missing is set before showing the recipes.
     await tester.tap(find.text('Missing ingredients'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Nothing missing'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Show 1 recipe'));
+    await tester.pumpAndSettle();
     expect(shown(), ['Pesto']);
+    expect(find.text('You have everything'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Remove').first);
     await tester.pumpAndSettle();
@@ -185,6 +185,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(shown(), ['Pesto']);
     expect(find.text('Missing: basil'), findsOneWidget);
+  });
+
+  testWidgets('cook groups ingredients that differ by preparation',
+      (tester) async {
+    final repo = RecipeRepository(db, PhotoStorage(tmp));
+    for (final (title, names) in [
+      ('Soup', ['ginger', 'carrots']),
+      ('Tea', ['fresh ginger', 'lemon']),
+    ]) {
+      await repo.publish(await repo.save(
+          null,
+          RecipeInput(title: title, ingredients: [
+            for (final n in names) IngredientInput(name: n),
+          ])));
+    }
+
+    await pumpApp(tester);
+    await tester.tap(find.text('Cook').last);
+    await tester.pumpAndSettle();
+    final listed = [
+      for (final t in tester.widgetList<CheckboxListTile>(
+          find.byType(CheckboxListTile)))
+        (t.title! as Text).data!,
+    ];
+    expect(listed, ['carrots', 'ginger', 'lemon']);
+    expect(find.text('fresh ginger'), findsOneWidget, reason: 'as a variant');
+
+    await tester.enterText(find.byType(TextField), 'fresh');
+    await tester.pumpAndSettle();
+    expect(find.byType(CheckboxListTile), findsOneWidget);
+    await tester.tap(find.widgetWithText(CheckboxListTile, 'ginger'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Show 2 recipes'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 2 ingredients'), findsNWidgets(2));
   });
 
   testWidgets('the cook ingredient list only builds what is visible',

@@ -575,7 +575,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get allRecipes => 'Tutte le ricette';
 
   @override
-  String get cookHint => 'Cerca o aggiungi un ingrediente';
+  String get cookHint => 'Cerca un ingrediente';
 
   @override
   String get cookEmptyHint =>
@@ -644,11 +644,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get cookNoIngredients => 'Nessun ingrediente corrisponde';
-
-  @override
-  String cookAddTyped(String name) {
-    return 'Aggiungi \"$name\"';
-  }
 
   @override
   String get newShoppingList => 'Nuova lista';

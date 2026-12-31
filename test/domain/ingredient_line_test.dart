@@ -114,4 +114,15 @@ void main() {
     expect(split('8 oz cheese'), (227, Unit.g, 'cheese'));
     expect(split('basilico'), (null, null, 'basilico'));
   });
+
+  test('base names drop preparation and size words', () {
+    expect(ingredientBaseName('Zenzero fresco'), 'Zenzero');
+    expect(ingredientBaseName('fresh ginger'), 'ginger');
+    expect(ingredientBaseName('zenzero fresco grattugiato'), 'zenzero');
+    expect(ingredientBaseName('carote a dadini'), 'carote');
+    expect(ingredientBaseName('limoni bio'), 'limoni');
+    expect(ingredientBaseName('farina di mandorle'), 'farina di mandorle');
+    expect(ingredientBaseName('pomodori secchi'), 'pomodori secchi');
+    expect(ingredientBaseName('fresco'), 'fresco');
+  });
 }

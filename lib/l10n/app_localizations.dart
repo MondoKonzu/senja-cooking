@@ -986,7 +986,7 @@ abstract class AppLocalizations {
   /// No description provided for @cookHint.
   ///
   /// In en, this message translates to:
-  /// **'Search or add an ingredient'**
+  /// **'Search ingredients'**
   String get cookHint;
 
   /// No description provided for @cookEmptyHint.
@@ -1078,12 +1078,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No ingredients match'**
   String get cookNoIngredients;
-
-  /// No description provided for @cookAddTyped.
-  ///
-  /// In en, this message translates to:
-  /// **'Add \"{name}\"'**
-  String cookAddTyped(String name);
 
   /// No description provided for @newShoppingList.
   ///

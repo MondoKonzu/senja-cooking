@@ -573,7 +573,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allRecipes => 'All recipes';
 
   @override
-  String get cookHint => 'Search or add an ingredient';
+  String get cookHint => 'Search ingredients';
 
   @override
   String get cookEmptyHint =>
@@ -642,11 +642,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cookNoIngredients => 'No ingredients match';
-
-  @override
-  String cookAddTyped(String name) {
-    return 'Add \"$name\"';
-  }
 
   @override
   String get newShoppingList => 'New list';

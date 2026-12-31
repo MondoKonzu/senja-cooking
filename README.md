@@ -67,7 +67,7 @@ Senja is a local-first mobile app (Flutter) to store, organize, search and share
 - This is the single feature that needs internet access.
 
 ### 8. Search by ingredients you have ("What can I cook?")
-- The user ticks the ingredients they have at home in an alphabetical list of every ingredient used in their recipes (with letter headings; typing narrows it, and anything typed can be added even if no recipe uses it), then taps "Show N recipes". "Edit ingredients" goes back to the list.
+- The user ticks the ingredients they have at home in an alphabetical list of every ingredient used in their recipes (with letter headings; typing only narrows it, since the page searches recipes and nothing typed is added). Ingredients share one row with the shortest ingredient they contain, ignoring preparation and size words ("zenzero fresco" under "zenzero", "farina di mandorle" under "farina"), with the variants written under it; ticking the row covers all of them, as the matching does. The missing-ingredients option is set on the same screen, then the user taps "Show N recipes". "Edit ingredients" goes back to the list.
 - Results are ranked by how many of the recipe's ingredients are covered (e.g. "7 of 8 ingredients").
 - Each result shows which ingredients are missing, with a one-tap action to add them to the shopping list.
 - Option to show only recipes with everything available, or allow up to N missing ingredients.
