@@ -72,7 +72,7 @@ Future<void> shareRecipes(BuildContext context, WidgetRef ref, List<int> ids,
   final bytes = await ref.read(recipeFilesProvider).export(
       [for (final d in recipes) d.recipe.id],
       collectionIds: collectionIds);
-  final base = _fileName(subject ?? l10n.recipesFileName);
+  final base = fileNameFor(subject ?? l10n.recipesFileName);
   await ref.read(shareFileProvider)(
     bytes,
     fileName: '$base.${RecipeFile.extensionFor(RecipeFileKind.recipes)}',
@@ -174,13 +174,14 @@ Future<void> pickAndShareCollections(BuildContext context, WidgetRef ref,
   await shareCollections(context, ref, picked);
 }
 
-/// "Pasta e fagioli" -> "pasta-e-fagioli".
-String _fileName(String title) {
+/// "Pasta e fagioli" -> "pasta-e-fagioli", or [fallback] when nothing is
+/// left.
+String fileNameFor(String title, {String fallback = 'recipe'}) {
   final name = title
       .toLowerCase()
       .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), '-')
       .replaceAll(RegExp(r'^-+|-+$'), '');
-  return name.isEmpty ? 'recipe' : name;
+  return name.isEmpty ? fallback : name;
 }
 
 /// The recipe as plain text for messaging apps, as written (not scaled).

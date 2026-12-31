@@ -26,8 +26,8 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Recipe files and library exports (.snj and .snjbackup, older ones .rcexp, .json or .zip), from "Open with" and "Share"
-                 (handled in MainActivity.kt). -->
+            <!-- Recipe files and library exports (.snj and .snjbackup, older ones .rcexp, .json or .zip) and shopping lists
+                 (.md or .txt), from "Open with" and "Share" (handled in MainActivity.kt). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -37,6 +37,10 @@
                 <data android:mimeType="application/json"/>
                 <data android:mimeType="application/zip"/>
                 <data android:mimeType="application/x-zip-compressed"/>
+                <!-- Shopping lists. -->
+                <data android:mimeType="text/markdown"/>
+                <data android:mimeType="text/x-markdown"/>
+                <data android:mimeType="text/plain"/>
                 <!-- .snj, .snjbackup and .rcexp files, which senders don't know the type of. -->
                 <data android:mimeType="application/octet-stream"/>
             </intent-filter>
@@ -46,6 +50,9 @@
                 <data android:mimeType="application/json"/>
                 <data android:mimeType="application/zip"/>
                 <data android:mimeType="application/x-zip-compressed"/>
+                <!-- Shopping lists. Not text/plain: Senja would show up whenever any text is shared. -->
+                <data android:mimeType="text/markdown"/>
+                <data android:mimeType="text/x-markdown"/>
                 <!-- .snj, .snjbackup and .rcexp files, which senders don't know the type of. -->
                 <data android:mimeType="application/octet-stream"/>
             </intent-filter>

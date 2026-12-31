@@ -88,6 +88,14 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 ],
               ),
             ),
+          if (_index == 3)
+            Consumer(
+              builder: (context, ref, _) => IconButton(
+                tooltip: l10n.importShoppingList,
+                icon: const Icon(Icons.download_outlined),
+                onPressed: () => pickAndImportFile(context, ref),
+              ),
+            ),
           const _ThemeButton(),
           IconButton(
             tooltip: l10n.settings,

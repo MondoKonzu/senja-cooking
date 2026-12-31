@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,13 +8,17 @@ import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../data/shopping_repository.dart';
 import '../../domain/shopping.dart';
+import '../../domain/shopping_markdown.dart';
 import '../../domain/units.dart';
 import '../../l10n/app_localizations.dart';
 import '../empty_state.dart';
 import '../format.dart';
 import '../name_dialog.dart';
+import '../recipes/share_recipes.dart';
 
 enum _ListAction { rename, clearChecked, delete }
+
+enum _ShareAs { text, markdown }
 
 /// One shopping list: type to add ("500 g flour"), tap to check off, swipe
 /// to delete. Checked items move to the bottom until cleared.
@@ -53,8 +59,7 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
               builder: (context) => IconButton(
                 tooltip: l10n.share,
                 icon: const Icon(Icons.share_outlined),
-                onPressed:
-                    toBuy.isEmpty ? null : () => _share(context, list, toBuy),
+                onPressed: all.isEmpty ? null : () => _share(context, list, all),
               ),
             ),
             PopupMenuButton<_ListAction>(
@@ -208,21 +213,61 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
     }
   }
 
-  Future<void> _share(
-      BuildContext context, ShoppingList list, List<ShoppingItem> items) {
+  /// The whole list as a Markdown task list ([shoppingListMarkdown]), as
+  /// text or as a .md file that the app can import again.
+  Future<void> _share(BuildContext context, ShoppingList list,
+      List<ShoppingItem> items) async {
+    final l10n = AppLocalizations.of(context);
+    final as = await showModalBottomSheet<_ShareAs>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            title: Text(l10n.share,
+                style: Theme.of(context).textTheme.titleMedium),
+            subtitle: Text(list.name),
+          ),
+          for (final (format, icon, title, hint) in [
+            (_ShareAs.text, Icons.notes, l10n.shareAsText,
+                l10n.shareAsTextHint),
+            (_ShareAs.markdown, Icons.description_outlined,
+                l10n.shareAsMarkdown, l10n.shareAsMarkdownHint),
+          ])
+            ListTile(
+              leading: Icon(icon),
+              title: Text(title),
+              subtitle: Text(hint),
+              onTap: () => Navigator.of(context).pop(format),
+            ),
+        ]),
+      ),
+    );
+    if (as == null || !context.mounted) return;
     final box = context.findRenderObject() as RenderBox?;
-    final text = [
+    final origin =
+        box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+    final text = shoppingListMarkdown(
       list.name,
-      '',
-      for (final i in items)
-        i.quantity == null
-            ? '- ${i.name}'
-            : '- ${formatAmount(context, i.quantity, Unit.fromCode(i.unit))} '
-                '${i.name}',
-    ].join('\n');
-    return ref.read(shareTextProvider)(text,
-        subject: list.name,
-        origin: box == null ? null : box.localToGlobal(Offset.zero) & box.size);
+      [
+        for (final i in items)
+          (
+            name: i.name,
+            quantity: i.quantity,
+            unit: Unit.fromCode(i.unit),
+            checked: i.isChecked,
+          ),
+      ],
+      (quantity, unit) => formatAmount(context, quantity, unit),
+    );
+    await switch (as) {
+      _ShareAs.text => ref.read(shareTextProvider)(text,
+          subject: list.name, origin: origin),
+      _ShareAs.markdown => ref.read(shareFileProvider)(utf8.encode(text),
+          fileName: '${fileNameFor(list.name, fallback: 'shopping')}.md',
+          mimeType: 'text/markdown',
+          subject: list.name,
+          origin: origin),
+    };
   }
 
   Future<void> _rename(ShoppingList list) {

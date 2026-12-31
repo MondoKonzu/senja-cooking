@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -1094,6 +1091,12 @@ abstract class AppLocalizations {
   /// **'New list'**
   String get newShoppingList;
 
+  /// No description provided for @newShoppingListNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'New list “{name}”'**
+  String newShoppingListNamed(String name);
+
   /// No description provided for @shoppingDefaultName.
   ///
   /// In en, this message translates to:
@@ -1195,6 +1198,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share'**
   String get share;
+
+  /// No description provided for @shareAsMarkdown.
+  ///
+  /// In en, this message translates to:
+  /// **'As Markdown file'**
+  String get shareAsMarkdown;
+
+  /// No description provided for @shareAsMarkdownHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens in any notes app and can be imported into this app'**
+  String get shareAsMarkdownHint;
 
   /// No description provided for @open.
   ///
@@ -1453,6 +1468,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'From a recipe file'**
   String get importFromFile;
+
+  /// No description provided for @importShoppingList.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a list from a file'**
+  String get importShoppingList;
 
   /// No description provided for @linkDialogTitle.
   ///

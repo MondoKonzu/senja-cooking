@@ -654,6 +654,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get newShoppingList => 'Nuova lista';
 
   @override
+  String newShoppingListNamed(String name) {
+    return 'Nuova lista «$name»';
+  }
+
+  @override
   String get shoppingDefaultName => 'Spesa';
 
   @override
@@ -723,6 +728,13 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get share => 'Condividi';
+
+  @override
+  String get shareAsMarkdown => 'Come file Markdown';
+
+  @override
+  String get shareAsMarkdownHint =>
+      'Si apre in qualsiasi app di note e si può importare in questa app';
 
   @override
   String get open => 'Apri';
@@ -885,6 +897,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get importFromFile => 'Da un file ricetta';
+
+  @override
+  String get importShoppingList => 'Importa una lista da file';
 
   @override
   String get linkDialogTitle => 'Importa da link';

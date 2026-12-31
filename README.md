@@ -79,7 +79,8 @@ Senja is a local-first mobile app (Flutter) to store, organize, search and share
 - Add items from a recipe (all or selected ingredients, optionally scaled to servings), from the "missing ingredients" of a search, or manually.
 - Check items off, edit, delete, and clear checked items.
 - Identical ingredients (same normalized name) are merged: quantities are summed and compatible units converted (g/kg, ml/cl/dl/l); plain counts merge with counts; other units (spoons, pinch) merge only with the same unit. Items without a quantity merge with any entry of the same name.
-- Share the list through the system share sheet as plain text (not re-importable).
+- Share the list through the system share sheet as text or as a Markdown file (`.md`), both a Markdown task list (`- [ ] 500 g flour`, checked items as `- [x]`).
+- Import such a file (Shopping tab → Import, any import entry point, or "Open with" on Android): the "Add to shopping list" sheet proposes a new list named after the file's heading, or adds the items to an existing list (merging like any other addition). Checked items stay checked. Any Markdown or text list reads (`-`, `*`, `+`, `1.`, `[ ]`); other lines are skipped.
 - Several named lists (e.g. "Weekend", "Christmas dinner"); when adding items the user picks the list.
 
 ### 10. Drafts
@@ -154,5 +155,5 @@ Senja is a local-first mobile app (Flutter) to store, organize, search and share
 - [x] "In-app list of ingredients": is this a shopping list, a pantry (ingredients you currently have, reused for "What can I cook?"), or both? → Shopping list only; "What can I cook?" ingredients are picked per search (pantry may come later).
 - [x] One shopping list or several named lists? → Several named lists.
 - [x] Should the shopping list merge quantities (2 eggs + 3 eggs = 5 eggs) and convert units, or just group by name? → Merge and convert compatible units.
-- [x] Should a shared shopping list be re-importable by another copy of the app, or is plain text enough? → Plain text only.
+- [x] Should a shared shopping list be re-importable by another copy of the app, or is plain text enough? → Re-importable as Markdown (a `.md` task list, readable in any notes app); was plain text only until December 2026.
 - [x] Drafts: any limit or automatic cleanup of old drafts? → No limit or auto-delete; drafts untouched for 60 days get a "stale" badge with quick delete.

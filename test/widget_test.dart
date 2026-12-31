@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -243,15 +244,75 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('eggs'), findsOneWidget);
 
+    const markdown = '# Weekend\n\n- [ ] 1.5 kg flour\n- [x] 2 eggs\n';
     await tester.tap(find.byTooltip('Share'));
     await tester.pumpAndSettle();
-    expect(shared, ['Weekend\n\n- 1.5 kg flour'],
-        reason: 'checked items are not shared');
+    await tester.tap(find.text('As text'));
+    await tester.pumpAndSettle();
+    expect(shared, [markdown]);
+    await tester.tap(find.byTooltip('Share'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('As Markdown file'));
+    await tester.pumpAndSettle();
+    expect(sharedFiles.keys, ['weekend.md']);
+    expect(utf8.decode(sharedFiles['weekend.md']!), markdown);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('Weekend'), findsOneWidget);
     expect(find.text('1 to buy'), findsOneWidget);
+  });
+
+  testWidgets('shopping lists import from Markdown files', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Shopping').last);
+    await tester.pumpAndSettle();
+
+    Future<void> importList(String text) async {
+      pickedFile = Uint8List.fromList(utf8.encode(text));
+      await tester.tap(find.byTooltip('Import a list from a file'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<List<String>> lists() async => [
+          for (final l in await db.select(db.shoppingLists).get())
+            '${l.name}: ${[
+              for (final i in await (db.select(db.shoppingItems)
+                    ..where((i) => i.listId.equals(l.id)))
+                  .get())
+                '${i.quantity} ${i.unit} ${i.name}${i.isChecked ? ' (x)' : ''}',
+            ].join(', ')}',
+        ];
+
+    const file = '# Weekend\n\n- [ ] 500 g flour\n- [x] 2 eggs\n';
+    await importList(file);
+    expect(find.widgetWithText(DropdownButton<int>, 'New list “Weekend”'),
+        findsOneWidget);
+    await tester.tap(find.text('Add 2 items'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 items added to "Weekend"'), findsOneWidget);
+    expect(await lists(), ['Weekend: 500.0 g flour, 2.0 null eggs (x)']);
+
+    // The name is taken: a copy, or the items go into the existing list.
+    await importList(file);
+    await tester.tap(find.text('Add 2 items'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 items added to "Weekend (imported)"'), findsOneWidget);
+    await importList('- 1 kg flour');
+    await tester.tap(
+        find.widgetWithText(DropdownButton<int>, 'New list “Shopping”'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Weekend').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add 1 item'));
+    await tester.pumpAndSettle();
+    expect(await lists(), [
+      'Weekend: 1.5 kg flour, 2.0 null eggs (x)',
+      'Weekend (imported): 500.0 g flour, 2.0 null eggs (x)',
+    ]);
+
+    await importList('Just some notes');
+    expect(find.text("This file can't be read"), findsOneWidget);
   });
 
   testWidgets('ingredients go to the shopping list from a recipe and cook',
