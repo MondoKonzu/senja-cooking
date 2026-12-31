@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Senja: a local-first Flutter recipe app (Android/iOS), package name `senja`, application id `com.mondokonzu.senja`. The app name is "Senja" in every language (`appTitle`, Android `app_name`, iOS `CFBundleDisplayName`). [README.md](README.md) is the product spec: feature list, non-goals, draft data model, MVP order and open questions. Read it before adding features; resolved open questions there are binding decisions (metric units only, several named shopping lists, Italian + English, network access only for link import).
+Senja: a local-first Flutter recipe app (Android/iOS), package name `senja`, application id `com.mondokonzu.senja`. The app name is "Senja" in every language (`appTitle`, Android `app_name`, iOS `CFBundleDisplayName`). [docs/SPEC.md](docs/SPEC.md) is the product spec: feature list, non-goals, draft data model, MVP order and open questions. Read it before adding features; resolved open questions there are binding decisions (metric units only, several named shopping lists, Italian + English, network access only for link import).
 
 Guiding constraints: no accounts, no sync, no backend, no analytics. All data stays on the device. The only feature allowed to use the network is "import from link", and it must sit behind a single service so it can be removed.
 
@@ -21,7 +21,8 @@ flutter test                                               # all tests
 flutter test test/domain/normalize_test.dart               # single file
 flutter test --plain-name 'new recipes are drafts by default'  # single test by name
 flutter run
-flutter build apk --split-per-abi                          # release APKs, one per CPU type (arm64-v8a fits most phones, ~20 MB)
+flutter build apk                                          # release APK for all CPU types (what releases ship)
+tool/release.sh --dry-run                                  # build and check a release without publishing (see Releases)
 ```
 
 - The code is not `dart format`ted. Don't format whole files; match the surrounding style by hand so diffs stay reviewable.
@@ -29,10 +30,10 @@ flutter build apk --split-per-abi                          # release APKs, one p
 
 ## Releases
 
-- Bump `version:` in `pubspec.yaml` for every release. The `+N` build number must go up, or Android refuses to install the update. Settings shows the installed version (`appVersionProvider`, `package_info_plus`).
+- Bump `version:` in `pubspec.yaml` for every release. The `+N` build number must go up, or Android refuses to install the update. It must also stay above 2001: the first builds were split per CPU type, with versionCode 1000 × ABI + N (arm64 got 2001), and the single APK uses N as is. Settings shows the installed version (`appVersionProvider`, `package_info_plus`).
 - Release builds are signed with the key in `~/.android-keys/senja-release.jks`, configured in `android/key.properties` (gitignored, like all keystores). Without that file a release build fails on purpose instead of falling back to the debug key (`android/app/build.gradle.kts`).
 - Never lose or change the key: Android only installs an update signed with the same key, and uninstalling to get around it deletes every recipe. Keep a backup of both files outside this machine.
-- Publishing: bump `version: X.Y.Z+N` in `pubspec.yaml`, commit and push, then run `tool/release.sh` (`--dry-run` builds without publishing, `--notes FILE` for the release notes, else GitHub generates them). It refuses a dirty tree, an unpushed HEAD, an existing tag or a build number not above the last release's, runs analyze and tests, builds the split APKs as `build/release/senja-X.Y.Z-<abi>.apk` plus `SHA256SUMS`, and after a confirmation creates the GitHub release `vX.Y.Z` on HEAD with `gh`. Users update through Obtainium, which compares the tag with the installed `versionName`: keep the tag `v` + the pubspec version name, and never publish APKs signed with another key.
+- Publishing: bump `version: X.Y.Z+N` in `pubspec.yaml`, commit and push, then run `tool/release.sh` (`--dry-run` builds without publishing, `--notes FILE` for the release notes, else GitHub generates them). It refuses a dirty tree, an unpushed HEAD, an existing tag or a build number not above the last release's, runs analyze and tests, builds one APK for all CPU types as `build/release/senja-X.Y.Z.apk` plus `SHA256SUMS` (no more split APKs: one file per release for Obtainium and manual installs), and after a confirmation creates the GitHub release `vX.Y.Z` on HEAD with `gh`. Users update through Obtainium, which compares the tag with the installed `versionName`: keep the tag `v` + the pubspec version name, and never publish APKs signed with another key.
 
 ## Architecture
 

@@ -6,7 +6,7 @@
 #
 # The version comes from pubspec.yaml (`version: X.Y.Z+N`): bump it and commit
 # and push that commit first. The script checks the tree, runs analyze and the
-# tests, builds one APK per CPU type, names them senja-X.Y.Z-<abi>.apk and
+# tests, builds one APK for all CPU types, names it senja-X.Y.Z.apk and
 # creates the release vX.Y.Z on the pushed commit (the tag is made by GitHub).
 # Obtainium compares the tag with the installed versionName, so the tag is
 # always v + the pubspec version name.
@@ -54,7 +54,11 @@ if git rev-parse -q --verify "refs/tags/$tag" >/dev/null \
   fail "tag $tag already exists: bump the version in pubspec.yaml"
 fi
 
-# The build number must go up, or Android refuses the update.
+# The build number must go up, or Android refuses the update. The first
+# builds were split per CPU type, whose versionCode is 1000 * ABI + N (arm64 is
+# 2001 for N = 1), so N must stay above those for one APK to update them.
+min_build=2001
+(( build > min_build )) || fail "build number $build must be above $min_build (see the comment above)"
 last_tag="$(git tag --list 'v*' --sort=-v:refname | head -n1)"
 if [[ -n "$last_tag" ]]; then
   last_line="$(git show "$last_tag:pubspec.yaml" | grep -E '^version:' || true)"
@@ -71,20 +75,19 @@ fi
 echo "==> Senja $name (build $build), commit ${head:0:7}"
 
 flutter pub get
-flutter analyze
+flutter analyze --no-fatal-infos  # infos (deprecations) only warn; warnings and errors stop the release
 flutter test
 
-flutter build apk --release --split-per-abi
+flutter build apk --release
 
 out="build/release"
 rm -rf "$out"
 mkdir -p "$out"
-for abi in arm64-v8a armeabi-v7a x86_64; do
-  src="build/app/outputs/flutter-apk/app-$abi-release.apk"
-  [[ -f "$src" ]] || fail "missing $src"
-  cp "$src" "$out/senja-$name-$abi.apk"
-done
-(cd "$out" && sha256sum senja-*.apk > SHA256SUMS)
+apk="senja-$name.apk"
+src="build/app/outputs/flutter-apk/app-release.apk"
+[[ -f "$src" ]] || fail "missing $src"
+cp "$src" "$out/$apk"
+(cd "$out" && sha256sum "$apk" > SHA256SUMS)
 
 echo "==> Built:"
 ls -lh "$out"
@@ -100,7 +103,7 @@ read -r -p "Publish release $tag on GitHub? [y/N] " answer
 notes_args=(--generate-notes)
 [[ -n "$notes_file" ]] && notes_args=(--notes-file "$notes_file")
 
-gh release create "$tag" "$out"/senja-*.apk "$out/SHA256SUMS" \
+gh release create "$tag" "$out/$apk" "$out/SHA256SUMS" \
   --target "$head" \
   --title "Senja $name" \
   "${notes_args[@]}"
