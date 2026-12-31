@@ -10,6 +10,7 @@ import 'cook/cook_page.dart';
 import 'home/home_page.dart';
 import 'import_file.dart';
 import 'labels/labels_page.dart';
+import 'qr.dart';
 import 'recipes/import_link.dart';
 import 'recipes/recipe_editor_page.dart';
 import 'recipes/recipe_list.dart';
@@ -64,30 +65,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const LabelsPage())),
             ),
-          if (_index == 1)
-            Consumer(
-              builder: (context, ref, _) => PopupMenuButton<VoidCallback>(
-                tooltip: l10n.importMenu,
-                icon: const Icon(Icons.download_outlined),
-                onSelected: (action) => action(),
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: () => importFromLink(context, ref),
-                    child: ListTile(
-                      leading: const Icon(Icons.link),
-                      title: Text(l10n.importFromLink),
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: () => pickAndImportFile(context, ref),
-                    child: ListTile(
-                      leading: const Icon(Icons.file_open_outlined),
-                      title: Text(l10n.importFromFile),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          // The same Import menu on Recipes and Shopping: any file or QR
+          // code imports wherever it is opened; links only bring recipes.
+          if (_index == 1 || _index == 3) _ImportMenu(withLink: _index == 1),
           const _ThemeButton(),
           IconButton(
             tooltip: l10n.settings,
@@ -178,6 +158,38 @@ class _ThemeButton extends ConsumerWidget {
               trailing: m == mode ? const Icon(Icons.check) : null,
               selected: m == mode,
             ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Scan a QR code or pick a file (recipes, a backup or a shopping list
+/// alike), plus a recipe from a link [withLink].
+class _ImportMenu extends ConsumerWidget {
+  const _ImportMenu({required this.withLink});
+
+  final bool withLink;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return PopupMenuButton<VoidCallback>(
+      tooltip: l10n.importMenu,
+      icon: const Icon(Icons.download_outlined),
+      onSelected: (action) => action(),
+      itemBuilder: (_) => [
+        for (final (action, icon, label) in [
+          (() => scanQrCode(context, ref), Icons.qr_code_scanner, l10n.scanQr),
+          (() => pickAndImportFile(context, ref), Icons.file_open_outlined,
+              l10n.importFromFile),
+          if (withLink)
+            (() => importFromLink(context, ref), Icons.link,
+                l10n.importFromLink),
+        ])
+          PopupMenuItem<VoidCallback>(
+            value: action,
+            child: ListTile(leading: Icon(icon), title: Text(label)),
           ),
       ],
     );

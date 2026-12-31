@@ -23,36 +23,16 @@ IngredientInput parseIngredientLine(String line) {
     return '';
   }).trim();
 
-  double? quantity;
-  (Unit, double)? alias;
-  final number = _leadingQuantity.firstMatch(text);
-  if (number != null) {
-    quantity = _parseQuantity(number[1]!);
-    if (quantity != null) text = text.substring(number.end).trim();
-  }
-  if (quantity != null) {
-    final word = RegExp(r'^([^\s,.]+)\.?\s*').firstMatch(text);
-    alias = word == null ? null : _unitAliases[word[1]!.toLowerCase()];
-    if (alias != null) text = text.substring(word!.end).trim();
-    // "200 g di farina", "2 cups of flour".
-    text = text.replaceFirst(
-        RegExp(r"^(of\b|di\b|d['’])\s*", caseSensitive: false), '');
-  } else if (_trailingQuantity.firstMatch(text) case final m?) {
+  final leading = splitLeadingAmount(text);
+  var quantity = leading.quantity;
+  var unit = leading.unit;
+  text = leading.rest;
+  if (quantity == null) {
     // Italian sites often write "Spaghetti 320 g" or "Tuorli 6".
-    final word = m[3];
-    alias = word == null ? null : _unitAliases[word.toLowerCase()];
-    if (word == null || alias != null) {
-      quantity = _parseQuantity(m[2]!);
-      if (quantity != null) text = m[1]!.trim();
-    }
-  }
-
-  Unit? unit;
-  if (quantity != null && alias != null) {
-    final (u, factor) = alias;
-    unit = u;
-    quantity *= factor;
-    if (factor != 1) quantity = quantity.roundToDouble();
+    final trailing = splitTrailingAmount(text);
+    quantity = trailing.quantity;
+    unit = trailing.unit;
+    text = trailing.rest;
   }
 
   // Without a quantity, "to taste" is what the app shows anyway.
@@ -81,6 +61,51 @@ IngredientInput parseIngredientLine(String line) {
     unit: unit,
     note: note.isEmpty ? null : note,
   );
+}
+
+/// Reads the amount at the start of [text], such as "500 g", "1,5 kg",
+/// "1 1/2 cups", "2 spicchi d'aglio" or "3", and returns it with the rest
+/// of the text as written. Unit words are matched like in
+/// [parseIngredientLine], ounces and pounds become grams, and "of"/"di"
+/// after the unit is dropped. Without a leading number the quantity is null
+/// and the rest is the whole text.
+({double? quantity, Unit? unit, String rest}) splitLeadingAmount(
+    String text) {
+  final number = _leadingQuantity.firstMatch(text);
+  final quantity = number == null ? null : _parseQuantity(number[1]!);
+  if (quantity == null) return (quantity: null, unit: null, rest: text);
+  var rest = text.substring(number!.end).trim();
+  final word = RegExp(r'^([^\s,.]+)\.?\s*').firstMatch(rest);
+  final alias = word == null ? null : _unitAliases[word[1]!.toLowerCase()];
+  if (alias != null) rest = rest.substring(word!.end).trim();
+  // "200 g di farina", "2 cups of flour".
+  rest = rest.replaceFirst(
+      RegExp(r"^(of\b|di\b|d['’])\s*", caseSensitive: false), '');
+  final (q, unit) = _applyUnit(quantity, alias);
+  return (quantity: q, unit: unit, rest: rest);
+}
+
+/// Reads the amount at the end of [text], as in "Spaghetti 320 g",
+/// "farina 500g" or "Tuorli 6", like [splitLeadingAmount]. A last word
+/// that is not a unit means there is no amount ("Pizza 4 stagioni").
+({double? quantity, Unit? unit, String rest}) splitTrailingAmount(
+    String text) {
+  final m = _trailingQuantity.firstMatch(text);
+  final word = m?[3];
+  final alias = word == null ? null : _unitAliases[word.toLowerCase()];
+  final q = m == null || (word != null && alias == null)
+      ? null
+      : _parseQuantity(m[2]!);
+  if (q == null) return (quantity: null, unit: null, rest: text);
+  final (quantity, unit) = _applyUnit(q, alias);
+  return (quantity: quantity, unit: unit, rest: m![1]!.trim());
+}
+
+/// Converts [quantity] to the unit of [alias] (ounces to grams, rounded).
+(double, Unit?) _applyUnit(double quantity, (Unit, double)? alias) {
+  if (alias == null) return (quantity, null);
+  final (unit, factor) = alias;
+  return (factor == 1 ? quantity : (quantity * factor).roundToDouble(), unit);
 }
 
 /// Takes preparation words off the start and end of [name]: leading ones
@@ -233,10 +258,12 @@ final _unitAliases = <String, (Unit, double)>{
     w: (Unit.pinch, 1),
   for (final w in ['clove', 'cloves', 'spicchio', 'spicchi'])
     w: (Unit.clove, 1),
-  for (final w in ['bunch', 'bunches', 'mazzo', 'mazzi', 'mazzetto'])
+  for (final w in [
+    'bunch', 'bunches', 'mazzo', 'mazzi', 'mazzetto', 'mazzetti', //
+  ])
     w: (Unit.bunch, 1),
   for (final w in ['can', 'cans', 'tin', 'tins', 'lattina', 'lattine'])
     w: (Unit.can, 1),
-  for (final w in ['pcs', 'pc', 'piece', 'pieces', 'pezzo', 'pezzi'])
+  for (final w in ['pcs', 'pc', 'piece', 'pieces', 'pezzo', 'pezzi', 'pz'])
     w: (Unit.piece, 1),
 };

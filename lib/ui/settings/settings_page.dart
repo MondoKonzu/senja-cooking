@@ -83,7 +83,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               }
             },
           ),
-          header(l10n.library),
+          header(l10n.backupSection),
           Builder(
             // Its own context, so the share sheet anchors to the tile.
             builder: (context) => ListTile(

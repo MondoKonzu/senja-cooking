@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show DatabaseConnection, Value;
@@ -9,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:image/image.dart' as img;
 import 'package:senja/data/collection_repository.dart';
 import 'package:senja/data/database.dart';
 import 'package:senja/data/label_repository.dart';
@@ -18,9 +21,13 @@ import 'package:senja/data/recipe_file.dart';
 import 'package:senja/data/providers.dart';
 import 'package:senja/data/recipe_repository.dart';
 import 'package:senja/data/settings_storage.dart';
+import 'package:senja/data/shopping_repository.dart';
 import 'package:senja/domain/collection_sort.dart';
 import 'package:senja/ui/cook/cook_page.dart';
+import 'package:flutter_zxing/flutter_zxing.dart' show BarcodeView;
+import 'package:senja/ui/qr.dart';
 import 'package:senja/ui/recipes/recipe_detail_page.dart';
+import 'package:senja/domain/qr_frames.dart';
 import 'package:senja/domain/recipe_input.dart';
 import 'package:senja/domain/season.dart';
 import 'package:senja/domain/units.dart';
@@ -41,14 +48,17 @@ void main() {
     tmp.deleteSync(recursive: true);
   });
 
-  /// Everything shared through the share sheet.
-  late List<String> shared;
-
   /// Files shared through the share sheet, by name.
   late Map<String, Uint8List> sharedFiles;
 
   /// What the file picker returns next.
   Uint8List? pickedFile;
+
+  /// What the QR scanner reads next.
+  ScannedQr? scanned;
+
+  /// A QR code holding [text].
+  ScannedQr textQr(String text) => (text: text, bytes: utf8.encode(text));
 
   /// Web pages for import from link, by address.
   final pages = <String, http.Response>{};
@@ -57,7 +67,6 @@ void main() {
   late StreamController<Uint8List> incoming;
 
   Future<void> pumpApp(WidgetTester tester) async {
-    shared = [];
     sharedFiles = {};
     incoming = StreamController();
     addTearDown(incoming.close);
@@ -69,12 +78,11 @@ void main() {
       overrides: [
         databaseProvider.overrideWithValue(db),
         photoStorageProvider.overrideWithValue(PhotoStorage(tmp)),
-        shareTextProvider.overrideWithValue(
-            (text, {subject, origin}) async => shared.add(text)),
         shareFileProvider.overrideWithValue((bytes,
                 {required fileName, required mimeType, subject, origin}) async =>
             sharedFiles[fileName] = bytes),
         pickFileProvider.overrideWithValue(() async => pickedFile),
+        scanQrProvider.overrideWithValue((context) async => scanned),
         incomingFilesProvider.overrideWithValue(incoming.stream),
         httpClientProvider.overrideWithValue(MockClient((request) async =>
             pages[request.url.toString()] ?? http.Response('', 404))),
@@ -228,8 +236,21 @@ void main() {
     }
 
     await type('500 g flour');
-    await type('1 kg Flour');
-    await type('2 eggs');
+    // The amount can come after the name too; the field shows how it reads.
+    await tester.enterText(find.byType(TextField), 'Flour 1 kg');
+    await tester.pump();
+    expect(find.text('Adds Flour · 1 kg'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '1 kg');
+    await tester.pump();
+    expect(find.text('Add a name too, before or after the amount'),
+        findsOneWidget);
+    await type('Flour 1 kg');
+    // The + adds too.
+    await tester.enterText(find.byType(TextField), 'eggs 2');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Add to list'));
+    await tester.pumpAndSettle();
+    expect(find.text('eggs'), findsOneWidget);
     expect(find.text('flour'), findsOneWidget);
     expect(find.text('1.5 kg'), findsOneWidget);
 
@@ -243,15 +264,181 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('eggs'), findsOneWidget);
 
+    const markdown = '# Weekend\n\n- [ ] 1.5 kg flour\n- [x] 2 eggs\n';
     await tester.tap(find.byTooltip('Share'));
     await tester.pumpAndSettle();
-    expect(shared, ['Weekend\n\n- 1.5 kg flour'],
-        reason: 'checked items are not shared');
+    expect(
+        find.descendant(
+            of: find.byType(BottomSheet), matching: find.byType(ListTile)),
+        findsNWidgets(3),
+        reason: 'the title, then only As file and As QR code');
+    expect(find.text('As QR code'), findsOneWidget);
+    await tester.tap(find.text('As file'));
+    await tester.pumpAndSettle();
+    expect(sharedFiles.keys, ['weekend.md']);
+    expect(utf8.decode(sharedFiles['weekend.md']!), markdown);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('Weekend'), findsOneWidget);
     expect(find.text('1 to buy'), findsOneWidget);
+  });
+
+  testWidgets('Recipes and Shopping have the same Import menu', (tester) async {
+    await pumpApp(tester);
+    Future<List<String>> items(String tab) async {
+      await tester.tap(find.text(tab).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Import'));
+      await tester.pumpAndSettle();
+      final labels = [
+        for (final t in tester.widgetList<ListTile>(find.descendant(
+            of: find.byType(PopupMenuItem<VoidCallback>),
+            matching: find.byType(ListTile))))
+          (t.title! as Text).data!,
+      ];
+      await tester.tapAt(Offset.zero); // close the menu
+      await tester.pumpAndSettle();
+      return labels;
+    }
+
+    expect(await items('Recipes'),
+        ['Scan QR code', 'From a file', 'From a link']);
+    expect(await items('Shopping'), ['Scan QR code', 'From a file']);
+  });
+
+  testWidgets('shopping lists import from Markdown files', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Shopping').last);
+    await tester.pumpAndSettle();
+
+    Future<void> importList(String text) async {
+      pickedFile = Uint8List.fromList(utf8.encode(text));
+      await tester.tap(find.byTooltip('Import'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('From a file'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<List<String>> lists() async => [
+          for (final l in await db.select(db.shoppingLists).get())
+            '${l.name}: ${[
+              for (final i in await (db.select(db.shoppingItems)
+                    ..where((i) => i.listId.equals(l.id)))
+                  .get())
+                '${i.quantity} ${i.unit} ${i.name}${i.isChecked ? ' (x)' : ''}',
+            ].join(', ')}',
+        ];
+
+    const file = '# Weekend\n\n- [ ] 500 g flour\n- [x] 2 eggs\n';
+    await importList(file);
+    expect(find.widgetWithText(DropdownButton<int>, 'New list “Weekend”'),
+        findsOneWidget);
+    await tester.tap(find.text('Add 2 items'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 items added to "Weekend"'), findsOneWidget);
+    expect(await lists(), ['Weekend: 500.0 g flour, 2.0 null eggs (x)']);
+
+    // The name is taken: a copy, or the items go into the existing list.
+    await importList(file);
+    await tester.tap(find.text('Add 2 items'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 items added to "Weekend (imported)"'), findsOneWidget);
+    await importList('- 1 kg flour');
+    await tester.tap(
+        find.widgetWithText(DropdownButton<int>, 'New list “Shopping”'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Weekend').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add 1 item'));
+    await tester.pumpAndSettle();
+    expect(await lists(), [
+      'Weekend: 1.5 kg flour, 2.0 null eggs (x)',
+      'Weekend (imported): 500.0 g flour, 2.0 null eggs (x)',
+    ]);
+
+    await importList('Just some notes');
+    expect(find.text("This file can't be read"), findsOneWidget);
+  });
+
+  testWidgets('shopping lists travel by QR code', (tester) async {
+    final shopping = ShoppingRepository(db);
+    final weekend = (await shopping.createList('Weekend'))!;
+    await shopping.addItems(weekend, [
+      const ShoppingItemInput('flour', quantity: 500, unit: Unit.g),
+    ]);
+    final big = (await shopping.createList('Party'))!;
+    await shopping.addItems(big, [
+      for (var i = 0; i < 80; i++) ShoppingItemInput('item number $i'),
+    ]);
+
+    await pumpApp(tester);
+    await tester.tap(find.text('Shopping').last);
+    await tester.pumpAndSettle();
+
+    Future<void> shareAsQr(String list) async {
+      await tester.tap(find.text(list));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Share'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('As QR code'));
+      // The QR code is encoded natively and shows progress meanwhile, so
+      // the page never settles here.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await shareAsQr('Weekend');
+    expect(find.textContaining('Scan it with Senja'), findsOneWidget);
+    expect(find.byType(BarcodeView), findsOneWidget);
+    await tester.pageBack();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Too long for one QR code: an animated one.
+    await shareAsQr('Party');
+    expect(find.textContaining('An animated code'), findsOneWidget);
+    final first = tester.widget<BarcodeView>(find.byType(BarcodeView)).bytes;
+    await tester.pump(qrFrameInterval);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(tester.widget<BarcodeView>(find.byType(BarcodeView)).bytes,
+        isNot(first), reason: 'the next frame');
+    await tester.pageBack();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    Future<void> scan(String? text) async {
+      scanned = text == null ? null : textQr(text);
+      await tester.tap(find.byTooltip('Import'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Scan QR code'));
+      await tester.pumpAndSettle();
+    }
+
+    await scan('# Dinner\n\n- [ ] 2 eggs\n- [x] bread');
+    expect(find.widgetWithText(DropdownButton<int>, 'New list “Dinner”'),
+        findsOneWidget);
+    await tester.tap(find.text('Add 2 items'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 items added to "Dinner"'), findsOneWidget);
+    final dinner = (await db.select(db.shoppingLists).get())
+        .singleWhere((l) => l.name == 'Dinner');
+    expect([
+      for (final i in await (db.select(db.shoppingItems)
+            ..where((i) => i.listId.equals(dinner.id)))
+          .get())
+        (i.name, i.quantity, i.isChecked),
+    ], [('eggs', 2.0, false), ('bread', null, true)]);
+
+    await scan('https://example.com');
+    expect(find.text('This QR code holds no recipe or shopping list'),
+        findsOneWidget);
+    await scan(null); // closed the scanner
+    expect(await db.select(db.shoppingLists).get(), hasLength(3));
   });
 
   testWidgets('ingredients go to the shopping list from a recipe and cook',
@@ -971,7 +1158,7 @@ void main() {
       expect(find.byType(SearchBar), findsNothing);
       await tester.tap(find.byTooltip('Share'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('As recipe file'));
+      await tester.tap(find.text('As file'));
       await tester.pumpAndSettle();
       expect(sharedFiles.keys, ['pasta-al-pomodoro.snj']);
     });
@@ -1091,26 +1278,158 @@ void main() {
     await recipeMenu(tester, 'Share');
     await tester.pumpAndSettle();
     expect(find.text('Share recipe'), findsOneWidget);
-    await tester.tap(find.text('As text'));
-    await tester.pumpAndSettle();
-    expect(shared.single, '''Pasta e fagioli
-
-2 servings · Prep: 10 min · Total: 10 min
-
-Ingredients
-- 400 g Beans
-- Salt (to taste)
-
-Steps
-1. Cook the beans
-2. Add the pasta''');
-
-    await recipeMenu(tester, 'Share');
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('As recipe file'));
+    // Two ways only, the same everywhere.
+    expect(find.text('As text'), findsNothing);
+    expect(find.text('As QR code'), findsOneWidget);
+    await tester.tap(find.text('As file'));
     await tester.pumpAndSettle();
     final file = RecipeFile.decode(sharedFiles['pasta-e-fagioli.snj']!);
     expect(file.recipes.single['title'], 'Pasta e fagioli');
+  });
+
+  testWidgets('a recipe travels by QR code', (tester) async {
+    final repo = RecipeRepository(db, PhotoStorage(tmp));
+    await repo.publish(await repo.save(
+        null,
+        const RecipeInput(title: 'Pesto', steps: ['Blend basil and oil'])));
+    final random = Random(1);
+    String noise(int length) => String.fromCharCodes(
+        [for (var j = 0; j < length; j++) 97 + random.nextInt(26)]);
+    // Random text doesn't compress: too long for one QR code, then for an
+    // animated one.
+    await repo.publish(await repo.save(null,
+        RecipeInput(title: 'Long', steps: [for (var i = 0; i < 40; i++) noise(80)])));
+    await repo.publish(await repo.save(null,
+        RecipeInput(title: 'Epic', steps: [for (var i = 0; i < 120; i++) noise(1000)])));
+
+    await pumpApp(tester);
+    await tester.tap(find.text('Recipes').last);
+    await tester.pumpAndSettle();
+
+    Future<void> shareAsQr(String title) async {
+      await tester.tap(find.text(title));
+      await tester.pumpAndSettle();
+      await recipeMenu(tester, 'Share');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('As QR code'));
+      // Encoded natively, with progress meanwhile: never settles.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    Future<void> leaveQr() async {
+      await tester.pageBack();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+
+    await shareAsQr('Pesto');
+    expect(find.byType(BarcodeView), findsOneWidget);
+    expect(find.textContaining('Recipes → Import'), findsOneWidget);
+    expect(find.textContaining('An animated code'), findsNothing);
+    expect(find.text('Include photos'), findsNothing, reason: 'none to add');
+    await leaveQr();
+
+    await shareAsQr('Long');
+    expect(find.byType(BarcodeView), findsOneWidget);
+    expect(find.textContaining('An animated code'), findsOneWidget);
+    await leaveQr();
+
+    await shareAsQr('Epic');
+    expect(find.text('Too large for a QR code'), findsOneWidget);
+    await tester.tap(find.widgetWithText(SnackBarAction, 'Share file'));
+    await tester.pumpAndSettle();
+    expect(sharedFiles.keys, ['epic.snj']);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    Future<void> scan(ScannedQr? code) async {
+      scanned = code;
+      await tester.tap(find.byTooltip('Import'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Scan QR code'));
+      await tester.pumpAndSettle();
+    }
+
+    final bytes = RecipeFile(RecipeFileKind.recipes, {
+      'recipes': [
+        {'title': 'Gazpacho', 'steps': ['Blend']},
+      ],
+    }).encode();
+    await scan((text: '', bytes: bytes));
+    expect(find.byType(RecipeDetailPage), findsOneWidget);
+    expect(find.text('Gazpacho'), findsWidgets);
+    final gazpacho = (await db.select(db.recipes).get())
+        .singleWhere((r) => r.title == 'Gazpacho');
+    expect(gazpacho.isDraft, isFalse);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await scan(textQr('hello'));
+    expect(find.text('This QR code holds no recipe or shopping list'),
+        findsOneWidget);
+  });
+
+  testWidgets('a QR code can carry the reduced cover', (tester) async {
+    final storage = PhotoStorage(tmp);
+    final repo = RecipeRepository(db, storage);
+    await tester.runAsync(() async {
+      // Colored squares: a blank image would shrink to almost nothing.
+      final random = Random(1);
+      final image = img.Image(width: 1200, height: 900);
+      for (var y = 0; y < 900; y += 100) {
+        for (var x = 0; x < 1200; x += 100) {
+          img.fillRect(image, x1: x, y1: y, x2: x + 99, y2: y + 99,
+              color: img.ColorRgb8(random.nextInt(256), random.nextInt(256),
+                  random.nextInt(256)));
+        }
+      }
+      final picked = File('${tmp.path}/picked.jpg')
+        ..writeAsBytesSync(img.encodeJpg(image));
+      final photo = await storage.import(picked.path);
+      await repo.publish(await repo.save(
+          null,
+          RecipeInput(
+              title: 'Pesto', steps: const ['Blend'], photos: [photo])));
+    });
+
+    await pumpApp(tester);
+    await tester.tap(find.text('Recipes').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pesto'));
+    await tester.pumpAndSettle();
+    await recipeMenu(tester, 'Share');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('As QR code'));
+    await tester.pump();
+    // The cover is read and shrunk for real (file IO, an isolate): each
+    // step completes in runAsync and goes on at the next pump.
+    bool loading() =>
+        find.text('Include photos').evaluate().isEmpty ||
+        find.byType(CircularProgressIndicator).evaluate().isNotEmpty;
+    for (var i = 0; i < 50 && loading(); i++) {
+      await tester.runAsync(
+          () => Future.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+    }
+    await tester.pump(const Duration(seconds: 1));
+
+    SwitchListTile photos() =>
+        tester.widget(find.widgetWithText(SwitchListTile, 'Include photos'));
+    expect(photos().value, isTrue);
+    expect(find.textContaining('An animated code'), findsOneWidget,
+        reason: 'a photo needs more than one code');
+    await tester.tap(find.text('Include photos'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(photos().value, isFalse);
+    expect(find.textContaining('An animated code'), findsNothing);
+    expect(find.byType(BarcodeView), findsOneWidget);
+    await tester.pageBack();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('share several selected recipes', (tester) async {
@@ -1130,7 +1449,8 @@ Steps
     await tester.tap(find.byTooltip('Share'));
     await tester.pumpAndSettle();
     expect(find.text('Share 2 recipes'), findsOneWidget);
-    await tester.tap(find.text('As recipe file'));
+    expect(find.text('As QR code'), findsOneWidget);
+    await tester.tap(find.text('As file'));
     await tester.pumpAndSettle();
     final file = RecipeFile.decode(sharedFiles['recipes.snj']!);
     expect(file.recipes.map((r) => r['title']), ['Pesto', 'Soup']);
@@ -1157,7 +1477,7 @@ Steps
     await tester.tap(find.byTooltip('Share collection'));
     await tester.pumpAndSettle();
     expect(find.text('Share 2 recipes'), findsOneWidget);
-    await tester.tap(find.text('As recipe file'));
+    await tester.tap(find.text('As file'));
     await tester.pumpAndSettle();
     var file = RecipeFile.decode(sharedFiles.remove('pasta.snj')!);
     expect(file.recipes.map((r) => r['title']), ['Pesto', 'Carbonara'],
@@ -1172,24 +1492,27 @@ Steps
         null, const RecipeInput(title: 'Minestrone', steps: ['Cook']));
     await repo.publish(soup);
     await CollectionRepository(db).add(soups, [soup]);
+    // Collections are shared from their page or a long-press selection,
+    // not from the labels screen.
     await tester.tap(find.byTooltip('Tags and collections'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Share collections'));
+    expect(find.text('Share collections'), findsNothing);
+    expect(find.byTooltip('Share collection'), findsNothing);
+    await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(CheckboxListTile, 'Pasta'));
-    await tester.tap(find.widgetWithText(CheckboxListTile, 'Soups'));
+    await tester.longPress(find.text('Pasta'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Share'));
+    await tester.tap(find.text('Soups'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Share'));
     await tester.pumpAndSettle();
     expect(find.text('Share 3 recipes'), findsOneWidget);
-    await tester.tap(find.text('As recipe file'));
+    await tester.tap(find.text('As file'));
     await tester.pumpAndSettle();
     // Newer collections come first.
     file = RecipeFile.decode(sharedFiles.remove('soups-pasta.snj')!);
     expect(file.collections.map((c) => c.name), ['Soups', 'Pasta']);
     expect(file.recipes, hasLength(3));
-    await tester.pageBack();
-    await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Tags and collections'));
     await tester.pumpAndSettle();
@@ -1197,7 +1520,7 @@ Steps
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Share recipes with this tag'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('As recipe file'));
+    await tester.tap(find.text('As file'));
     await tester.pumpAndSettle();
     file = RecipeFile.decode(sharedFiles['quick.snj']!);
     expect(file.recipes.map((r) => r['title']), ['Carbonara', 'Pesto']);
@@ -1218,7 +1541,7 @@ Steps
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Import'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('From a recipe file'));
+    await tester.tap(find.text('From a file'));
     await tester.pumpAndSettle();
 
     // Nothing to ask: it's published and opens right away.
@@ -1233,7 +1556,7 @@ Steps
     // The same recipe again asks how.
     await tester.tap(find.byTooltip('Import'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('From a recipe file'));
+    await tester.tap(find.text('From a file'));
     await tester.pumpAndSettle();
     expect(find.text('How do you want to import?'), findsOneWidget);
     expect(find.textContaining('1 is already in your recipes'),
@@ -1249,7 +1572,7 @@ Steps
     pickedFile = Uint8List.fromList('nonsense'.codeUnits);
     await tester.tap(find.byTooltip('Import'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('From a recipe file'));
+    await tester.tap(find.text('From a file'));
     await tester.pumpAndSettle();
     expect(find.text("This file can't be read"), findsOneWidget);
   });
@@ -1382,7 +1705,8 @@ Steps
     await pumpApp(tester);
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Export library'));
+    expect(find.text('Backup'), findsOneWidget);
+    await tester.tap(find.text('Back up library'));
     await tester.pumpAndSettle();
     final MapEntry(key: name, value: backup) = sharedFiles.entries.single;
     expect(name, startsWith('recipes-library-'));
@@ -1390,7 +1714,7 @@ Steps
 
     await repo.save(null, const RecipeInput(title: 'Made later'));
     pickedFile = backup;
-    await tester.tap(find.text('Import'));
+    await tester.tap(find.text('Restore a backup'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Library backup with 1 recipe'), findsOneWidget);
     await tester.tap(find.text('Replace'));
@@ -1409,7 +1733,7 @@ Steps
     expect((await db.select(db.recipes).get()).map((r) => r.title), ['Pesto']);
 
     // Merging the backup back changes nothing.
-    await tester.tap(find.text('Import'));
+    await tester.tap(find.text('Restore a backup'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Merge'));
     for (var i = 0;

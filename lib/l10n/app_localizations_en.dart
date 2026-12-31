@@ -652,6 +652,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newShoppingList => 'New list';
 
   @override
+  String newShoppingListNamed(String name) {
+    return 'New list “$name”';
+  }
+
+  @override
+  String get shoppingQrHint =>
+      'Scan it with Senja on the other phone: Shopping → Import → Scan QR code. Any camera app shows it as text.';
+
+  @override
   String get shoppingDefaultName => 'Shopping';
 
   @override
@@ -673,7 +682,24 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get shoppingAddHint => 'Add an item, e.g. 500 g flour';
+  String get shoppingAddHint => 'Add an item, e.g. flour 500 g';
+
+  @override
+  String get shoppingAddItem => 'Add to list';
+
+  @override
+  String shoppingAddPreview(String name, String amount) {
+    return 'Adds $name · $amount';
+  }
+
+  @override
+  String shoppingAddPreviewName(String name) {
+    return 'Adds $name';
+  }
+
+  @override
+  String get shoppingAddNeedsName =>
+      'Add a name too, before or after the amount';
 
   @override
   String get shoppingInCart => 'In the cart';
@@ -723,6 +749,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get share => 'Share';
 
   @override
+  String get shareAsQr => 'As QR code';
+
+  @override
+  String get shareAsQrHint => 'For a phone with Senja right here';
+
+  @override
+  String get qrTooLarge => 'Too large for a QR code';
+
+  @override
+  String get recipeQrScanHint =>
+      'Scan it with Senja on the other phone: Recipes → Import → Scan QR code.';
+
+  @override
+  String qrAnimatedHint(int seconds) {
+    return 'An animated code: keep the other phone\'s camera on it until its bar is full (about $seconds s).';
+  }
+
+  @override
+  String get qrIncludePhotos => 'Include photos';
+
+  @override
+  String get qrIncludePhotosHint =>
+      'Covers only, reduced: share the file for the originals';
+
+  @override
+  String get qrPhotosTooLarge => 'With photos it is too large for a QR code';
+
+  @override
+  String qrReceiving(int percent) {
+    return 'Receiving… $percent %';
+  }
+
+  @override
+  String get qrTransferFailed => 'The code was misread: keep the camera on it';
+
+  @override
+  String get shareFile => 'Share file';
+
+  @override
   String get open => 'Open';
 
   @override
@@ -765,17 +830,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get shareAsText => 'As text';
+  String get shareAsFileRecipesHint =>
+      'For any phone with Senja, original photos included';
 
   @override
-  String get shareAsTextHint => 'Readable in any messaging app';
+  String get shareAsFileListHint =>
+      'For any phone with Senja; it also opens in notes apps';
 
   @override
-  String get shareAsFile => 'As recipe file';
-
-  @override
-  String get shareAsFileHint =>
-      'Can be imported into this app, photos included';
+  String get shareAsFile => 'As file';
 
   @override
   String get importFailed => 'This file can\'t be read';
@@ -838,21 +901,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageItalian => 'Italiano';
 
   @override
-  String get library => 'Library';
+  String get backupSection => 'Backup';
 
   @override
-  String get exportLibrary => 'Export library';
+  String get exportLibrary => 'Back up library';
 
   @override
   String get exportLibraryHint =>
       'All recipes, photos, lists and settings in one file';
 
   @override
-  String get importLibrary => 'Import';
+  String get importLibrary => 'Restore a backup';
 
   @override
-  String get importLibraryHint =>
-      'A library backup or a recipe file, e.g. on a new phone';
+  String get importLibraryHint => 'From a .snjbackup file, e.g. on a new phone';
 
   @override
   String get importLibraryTitle => 'Replace your library?';
@@ -882,7 +944,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importFromLink => 'From a link';
 
   @override
-  String get importFromFile => 'From a recipe file';
+  String get importFromFile => 'From a file';
+
+  @override
+  String get scanQr => 'Scan QR code';
+
+  @override
+  String get scanQrHint => 'Point at a recipe\'s or shopping list\'s QR code';
+
+  @override
+  String get scanQrUnknown => 'This QR code holds no recipe or shopping list';
 
   @override
   String get linkDialogTitle => 'Import from link';
@@ -1023,10 +1094,4 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noRecipesInFile => 'No recipes in this file';
-
-  @override
-  String get shareCollections => 'Share collections';
-
-  @override
-  String get shareCollectionsHint => 'Several collections in one file';
 }

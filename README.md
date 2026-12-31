@@ -48,11 +48,11 @@ Senja is a local-first mobile app (Flutter) to store, organize, search and share
 - Season is derived from the device date (hemisphere configurable in settings).
 
 ### 6. Sharing
-- Share one or many recipes via the system share sheet, including a whole collection, several collections at once, or every recipe with a tag.
-- Two formats:
-  - **Readable text**: for messaging apps.
-  - **Recipe file** (`.snj`, photos included, compressed losslessly; not a zip, so other apps don't unpack it and its photos don't show up in the gallery): can be re-imported by this app. Shared collections keep their name, order and sort mode.
-- Import a recipe file received from someone else (Recipes tab → Import, Settings → Import, or "Open with" on Android). One flow handles every file, library backups included.
+- Share one or many recipes, a whole collection (from its page), several collections (long-press selection on Home or "See all"), or every recipe with a tag (labels screen).
+- Everything in the app is shared in exactly two ways, with the same sheet everywhere, and no others (no plain text):
+  - **File** (`.snj`, photos included, compressed losslessly; not a zip, so other apps don't unpack it and its photos don't show up in the gallery): can be re-imported by this app. Shared collections keep their name, order and sort mode.
+  - **QR code**: the recipe file shown on screen for another phone to scan with Senja (Recipes tab → Import → Scan QR code), which imports it like a file (a single recipe opens). Up to 1200 bytes it is one code; past that an animated one, a sequence of codes in a loop that the scanner collects with a progress bar (a fountain code, so missed frames don't matter; about 64 KB at most, 20–30 seconds). "Include photos" adds each recipe's cover reduced to 400 px (about 25 KB each); original photos only travel in the file. Anything larger is offered as a file instead.
+- Import: the Recipes and Shopping tabs have the same Import menu (Scan QR code, From a file; Recipes also From a link), plus "Open with" on Android. One flow handles every file and code, whatever it holds: recipes, a shopping list or a library backup.
 - Each recipe has a hidden stable id that travels in files, so a recipe imported again is recognized (older files and other people's recipes fall back to the same title).
 - Library backups, collections, and files with recipes already in the app ask how to import:
   - **Add as copies**: everything is added as new; collections and shopping lists whose name is taken get "(imported)".
@@ -76,10 +76,11 @@ Senja is a local-first mobile app (Flutter) to store, organize, search and share
 
 ### 9. Shopping list (shareable)
 - An in-app list of ingredients to buy.
-- Add items from a recipe (all or selected ingredients, optionally scaled to servings), from the "missing ingredients" of a search, or manually.
+- Add items from a recipe (all or selected ingredients, optionally scaled to servings), from the "missing ingredients" of a search, or manually. A typed item takes its amount before or after the name ("500 g flour", "flour 500 g", "aglio 2 spicchi"), and the field shows how it reads before adding.
 - Check items off, edit, delete, and clear checked items.
 - Identical ingredients (same normalized name) are merged: quantities are summed and compatible units converted (g/kg, ml/cl/dl/l); plain counts merge with counts; other units (spoons, pinch) merge only with the same unit. Items without a quantity merge with any entry of the same name.
-- Share the list through the system share sheet as plain text (not re-importable).
+- Share the list, with the same two ways as recipes: as a Markdown file (`.md`, a task list: `- [ ] 500 g flour`, checked items as `- [x]`; it also opens in notes apps), or as a QR code (the same Markdown text) for another phone to scan with Senja (Shopping or Recipes tab → Import → Scan QR code), which proposes a new list like a file import; any camera app shows it as text. A longer list (over 1200 bytes) becomes an animated QR code, like recipes; the camera apps can't read that one. Scanning runs on the device (zxing), without network or Google services.
+- Import such a file (Shopping tab → Import, any import entry point, or "Open with" on Android): the "Add to shopping list" sheet proposes a new list named after the file's heading, or adds the items to an existing list (merging like any other addition). Checked items stay checked. Any Markdown or text list reads (`-`, `*`, `+`, `1.`, `[ ]`); other lines are skipped.
 - Several named lists (e.g. "Weekend", "Christmas dinner"); when adding items the user picks the list.
 
 ### 10. Drafts
@@ -93,8 +94,8 @@ Senja is a local-first mobile app (Flutter) to store, organize, search and share
 - No limit and no automatic deletion. Drafts untouched for 60 days get a "stale" badge with a quick delete action.
 
 ### 11. Library backup
-- Settings → "Export library": one `.snjbackup` file with all recipes (drafts included), photos, tags, collections, shopping lists and settings, sent through the share sheet.
-- "Import" takes such a file (or any recipe file, older `.json` and `.zip` ones included) through the same import flow as shared files, with the add as copies / merge / replace choice. It reuses the recipe file format from sharing.
+- Settings → Backup → "Back up library": one `.snjbackup` file with all recipes (drafts included), photos, tags, collections, shopping lists and settings, sent through the share sheet.
+- "Restore a backup" takes such a file (or any recipe file, older `.json` and `.zip` ones included) through the same import flow as shared files, with the add as copies / merge / replace choice. It reuses the recipe file format from sharing.
 - Manual only: no automatic or cloud backup.
 
 ### 12. Settings
@@ -154,5 +155,5 @@ Senja is a local-first mobile app (Flutter) to store, organize, search and share
 - [x] "In-app list of ingredients": is this a shopping list, a pantry (ingredients you currently have, reused for "What can I cook?"), or both? → Shopping list only; "What can I cook?" ingredients are picked per search (pantry may come later).
 - [x] One shopping list or several named lists? → Several named lists.
 - [x] Should the shopping list merge quantities (2 eggs + 3 eggs = 5 eggs) and convert units, or just group by name? → Merge and convert compatible units.
-- [x] Should a shared shopping list be re-importable by another copy of the app, or is plain text enough? → Plain text only.
+- [x] Should a shared shopping list be re-importable by another copy of the app, or is plain text enough? → Re-importable as Markdown (a `.md` task list, readable in any notes app); was plain text only until December 2026.
 - [x] Drafts: any limit or automatic cleanup of old drafts? → No limit or auto-delete; drafts untouched for 60 days get a "stale" badge with quick delete.
