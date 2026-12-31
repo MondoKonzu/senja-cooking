@@ -63,16 +63,6 @@ class _LabelList extends ConsumerWidget {
               title: Text(isTag ? l10n.newTag : l10n.newCollection),
               onTap: create,
             ),
-            if (!isTag && value.where((c) => c.recipeCount > 0).length > 1)
-              Builder(
-                // Its own context, so the share sheet anchors to the tile.
-                builder: (context) => ListTile(
-                  leading: const Icon(Icons.share_outlined),
-                  title: Text(l10n.shareCollections),
-                  subtitle: Text(l10n.shareCollectionsHint),
-                  onTap: () => pickAndShareCollections(context, ref, value),
-                ),
-              ),
             const Divider(height: 1),
             if (value.isEmpty)
               Padding(
@@ -89,16 +79,19 @@ class _LabelList extends ConsumerWidget {
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Builder(
-                      builder: (context) => IconButton(
-                        tooltip: isTag ? l10n.shareTag : l10n.shareCollection,
-                        icon: const Icon(Icons.share_outlined),
-                        onPressed: label.recipeCount == 0
-                            ? null
-                            : () => shareLabel(
-                                context, ref, kind, label.id, label.name),
+                    // Collections are shared from their page and by
+                    // long-press selection; a tag only from here.
+                    if (isTag)
+                      Builder(
+                        builder: (context) => IconButton(
+                          tooltip: l10n.shareTag,
+                          icon: const Icon(Icons.share_outlined),
+                          onPressed: label.recipeCount == 0
+                              ? null
+                              : () => shareLabel(
+                                  context, ref, kind, label.id, label.name),
+                        ),
                       ),
-                    ),
                     IconButton(
                       tooltip: l10n.rename,
                       icon: const Icon(Icons.edit_outlined),

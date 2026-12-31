@@ -96,4 +96,33 @@ void main() {
     expect(parse('Fresh').$1, 'Fresh');
     expect(parse('2 medium'), ('medium', 2, null, null));
   });
+
+  test('the Italian labels the app writes', () {
+    expect(parse('3 pz uova'), ('uova', 3, Unit.piece, null));
+    expect(parse('2 mazzetti basilico'), ('basilico', 2, Unit.bunch, null));
+  });
+
+  test('splitLeadingAmount keeps the rest as written', () {
+    (double?, Unit?, String) split(String text) {
+      final a = splitLeadingAmount(text);
+      return (a.quantity, a.unit, a.rest);
+    }
+
+    expect(split('500 g farina 00'), (500, Unit.g, 'farina 00'));
+    expect(split('1,5 kg patate'), (1.5, Unit.kg, 'patate'));
+    expect(split('2 cipolle tritate'), (2, null, 'cipolle tritate'));
+    expect(split('8 oz cheese'), (227, Unit.g, 'cheese'));
+    expect(split('basilico'), (null, null, 'basilico'));
+  });
+
+  test('base names drop preparation and size words', () {
+    expect(ingredientBaseName('Zenzero fresco'), 'Zenzero');
+    expect(ingredientBaseName('fresh ginger'), 'ginger');
+    expect(ingredientBaseName('zenzero fresco grattugiato'), 'zenzero');
+    expect(ingredientBaseName('carote a dadini'), 'carote');
+    expect(ingredientBaseName('limoni bio'), 'limoni');
+    expect(ingredientBaseName('farina di mandorle'), 'farina di mandorle');
+    expect(ingredientBaseName('pomodori secchi'), 'pomodori secchi');
+    expect(ingredientBaseName('fresco'), 'fresco');
+  });
 }

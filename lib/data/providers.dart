@@ -7,7 +7,6 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../domain/cook_match.dart';
-import '../domain/normalize.dart';
 import '../domain/recipe_filter.dart';
 import '../domain/season.dart';
 import 'collection_repository.dart';
@@ -208,10 +207,10 @@ final cookResultsProvider =
     });
 
 /// Ingredients used in published recipes, one per normalized name (shown
-/// as first written), alphabetical ignoring case and accents. The Cook
-/// tab's full list.
+/// as first written), grouped by [groupIngredients] and alphabetical
+/// ignoring case and accents. The Cook tab's full list.
 final knownIngredientsProvider =
-    Provider.autoDispose<List<(String key, String name)>>((ref) {
+    Provider.autoDispose<List<IngredientGroup>>((ref) {
       final entries = ref.watch(searchIndexProvider).value ?? const [];
       final names = <String, String>{};
       for (final e in entries) {
@@ -219,11 +218,9 @@ final knownIngredientsProvider =
           names.putIfAbsent(i.normalizedName, () => i.name);
         }
       }
-      final sorted = [
-        for (final MapEntry(:key, :value) in names.entries)
-          (key, value, sortKey(value)),
-      ]..sort((a, b) => a.$3.compareTo(b.$3));
-      return [for (final (key, name, _) in sorted) (key, name)];
+      return groupIngredients([
+        for (final MapEntry(:key, :value) in names.entries) (key, value),
+      ]);
     });
 
 /// Published recipes for the current season, for the Home tab.
@@ -342,18 +339,6 @@ final appVersionProvider = FutureProvider<String>((ref) async {
   final info = await PackageInfo.fromPlatform();
   return '${info.version} (${info.buildNumber})';
 });
-
-/// Shares plain text through the system share sheet. [origin] anchors the
-/// sheet on iPad. Tests override this, since there is no platform.
-typedef ShareText =
-    Future<void> Function(String text, {String? subject, Rect? origin});
-
-final shareTextProvider = Provider<ShareText>(
-  (ref) =>
-      (text, {subject, origin}) => SharePlus.instance.share(
-        ShareParams(text: text, subject: subject, sharePositionOrigin: origin),
-      ),
-);
 
 /// Shares one file through the system share sheet. Tests override this.
 typedef ShareFile =

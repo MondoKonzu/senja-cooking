@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -217,6 +214,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Draft'**
   String get draft;
+
+  /// No description provided for @publish.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish'**
+  String get publish;
+
+  /// No description provided for @draftReadHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Not shown on Home, in search, collections or Cook.'**
+  String get draftReadHint;
 
   /// No description provided for @minutes.
   ///
@@ -977,7 +986,7 @@ abstract class AppLocalizations {
   /// No description provided for @cookHint.
   ///
   /// In en, this message translates to:
-  /// **'Search or add an ingredient'**
+  /// **'Search ingredients'**
   String get cookHint;
 
   /// No description provided for @cookEmptyHint.
@@ -1070,17 +1079,23 @@ abstract class AppLocalizations {
   /// **'No ingredients match'**
   String get cookNoIngredients;
 
-  /// No description provided for @cookAddTyped.
-  ///
-  /// In en, this message translates to:
-  /// **'Add \"{name}\"'**
-  String cookAddTyped(String name);
-
   /// No description provided for @newShoppingList.
   ///
   /// In en, this message translates to:
   /// **'New list'**
   String get newShoppingList;
+
+  /// No description provided for @newShoppingListNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'New list “{name}”'**
+  String newShoppingListNamed(String name);
+
+  /// No description provided for @shoppingQrHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan it with Senja on the other phone: Shopping → Import → Scan QR code. Any camera app shows it as text.'**
+  String get shoppingQrHint;
 
   /// No description provided for @shoppingDefaultName.
   ///
@@ -1109,8 +1124,32 @@ abstract class AppLocalizations {
   /// No description provided for @shoppingAddHint.
   ///
   /// In en, this message translates to:
-  /// **'Add an item, e.g. 500 g flour'**
+  /// **'Add an item, e.g. flour 500 g'**
   String get shoppingAddHint;
+
+  /// No description provided for @shoppingAddItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to list'**
+  String get shoppingAddItem;
+
+  /// No description provided for @shoppingAddPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds {name} · {amount}'**
+  String shoppingAddPreview(String name, String amount);
+
+  /// No description provided for @shoppingAddPreviewName.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds {name}'**
+  String shoppingAddPreviewName(String name);
+
+  /// No description provided for @shoppingAddNeedsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a name too, before or after the amount'**
+  String get shoppingAddNeedsName;
 
   /// No description provided for @shoppingInCart.
   ///
@@ -1184,6 +1223,72 @@ abstract class AppLocalizations {
   /// **'Share'**
   String get share;
 
+  /// No description provided for @shareAsQr.
+  ///
+  /// In en, this message translates to:
+  /// **'As QR code'**
+  String get shareAsQr;
+
+  /// No description provided for @shareAsQrHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For a phone with Senja right here'**
+  String get shareAsQrHint;
+
+  /// No description provided for @qrTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Too large for a QR code'**
+  String get qrTooLarge;
+
+  /// No description provided for @recipeQrScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan it with Senja on the other phone: Recipes → Import → Scan QR code.'**
+  String get recipeQrScanHint;
+
+  /// No description provided for @qrAnimatedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'An animated code: keep the other phone\'s camera on it until its bar is full (about {seconds} s).'**
+  String qrAnimatedHint(int seconds);
+
+  /// No description provided for @qrIncludePhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Include photos'**
+  String get qrIncludePhotos;
+
+  /// No description provided for @qrIncludePhotosHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Covers only, reduced: share the file for the originals'**
+  String get qrIncludePhotosHint;
+
+  /// No description provided for @qrPhotosTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'With photos it is too large for a QR code'**
+  String get qrPhotosTooLarge;
+
+  /// No description provided for @qrReceiving.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving… {percent} %'**
+  String qrReceiving(int percent);
+
+  /// No description provided for @qrTransferFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The code was misread: keep the camera on it'**
+  String get qrTransferFailed;
+
+  /// No description provided for @shareFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Share file'**
+  String get shareFile;
+
   /// No description provided for @open.
   ///
   /// In en, this message translates to:
@@ -1220,29 +1325,23 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Share recipe} other{Share {count} recipes}}'**
   String shareRecipes(int count);
 
-  /// No description provided for @shareAsText.
+  /// No description provided for @shareAsFileRecipesHint.
   ///
   /// In en, this message translates to:
-  /// **'As text'**
-  String get shareAsText;
+  /// **'For any phone with Senja, original photos included'**
+  String get shareAsFileRecipesHint;
 
-  /// No description provided for @shareAsTextHint.
+  /// No description provided for @shareAsFileListHint.
   ///
   /// In en, this message translates to:
-  /// **'Readable in any messaging app'**
-  String get shareAsTextHint;
+  /// **'For any phone with Senja; it also opens in notes apps'**
+  String get shareAsFileListHint;
 
   /// No description provided for @shareAsFile.
   ///
   /// In en, this message translates to:
-  /// **'As recipe file'**
+  /// **'As file'**
   String get shareAsFile;
-
-  /// No description provided for @shareAsFileHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Can be imported into this app, photos included'**
-  String get shareAsFileHint;
 
   /// No description provided for @importFailed.
   ///
@@ -1358,16 +1457,16 @@ abstract class AppLocalizations {
   /// **'Italiano'**
   String get languageItalian;
 
-  /// No description provided for @library.
+  /// No description provided for @backupSection.
   ///
   /// In en, this message translates to:
-  /// **'Library'**
-  String get library;
+  /// **'Backup'**
+  String get backupSection;
 
   /// No description provided for @exportLibrary.
   ///
   /// In en, this message translates to:
-  /// **'Export library'**
+  /// **'Back up library'**
   String get exportLibrary;
 
   /// No description provided for @exportLibraryHint.
@@ -1379,13 +1478,13 @@ abstract class AppLocalizations {
   /// No description provided for @importLibrary.
   ///
   /// In en, this message translates to:
-  /// **'Import'**
+  /// **'Restore a backup'**
   String get importLibrary;
 
   /// No description provided for @importLibraryHint.
   ///
   /// In en, this message translates to:
-  /// **'A library backup or a recipe file, e.g. on a new phone'**
+  /// **'From a .snjbackup file, e.g. on a new phone'**
   String get importLibraryHint;
 
   /// No description provided for @importLibraryTitle.
@@ -1439,8 +1538,26 @@ abstract class AppLocalizations {
   /// No description provided for @importFromFile.
   ///
   /// In en, this message translates to:
-  /// **'From a recipe file'**
+  /// **'From a file'**
   String get importFromFile;
+
+  /// No description provided for @scanQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code'**
+  String get scanQr;
+
+  /// No description provided for @scanQrHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point at a recipe\'s or shopping list\'s QR code'**
+  String get scanQrHint;
+
+  /// No description provided for @scanQrUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'This QR code holds no recipe or shopping list'**
+  String get scanQrUnknown;
 
   /// No description provided for @linkDialogTitle.
   ///
@@ -1610,17 +1727,107 @@ abstract class AppLocalizations {
   /// **'No recipes in this file'**
   String get noRecipesInFile;
 
-  /// No description provided for @shareCollections.
+  /// No description provided for @tutorialSkip.
   ///
   /// In en, this message translates to:
-  /// **'Share collections'**
-  String get shareCollections;
+  /// **'Skip'**
+  String get tutorialSkip;
 
-  /// No description provided for @shareCollectionsHint.
+  /// No description provided for @tutorialNext.
   ///
   /// In en, this message translates to:
-  /// **'Several collections in one file'**
-  String get shareCollectionsHint;
+  /// **'Next'**
+  String get tutorialNext;
+
+  /// No description provided for @tutorialStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get tutorialStart;
+
+  /// No description provided for @tutorialGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Guide'**
+  String get tutorialGuide;
+
+  /// No description provided for @tutorialGuideHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How Senja works'**
+  String get tutorialGuideHint;
+
+  /// No description provided for @tutorialWelcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Senja'**
+  String get tutorialWelcomeTitle;
+
+  /// No description provided for @tutorialWelcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your recipes, on your phone. No account and no internet: everything stays here.'**
+  String get tutorialWelcomeBody;
+
+  /// No description provided for @tutorialRecipesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Write and collect recipes'**
+  String get tutorialRecipesTitle;
+
+  /// No description provided for @tutorialRecipesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap + to write one: it saves by itself and stays a draft until you publish it. From Import you can also bring one in from a link, a file or a QR code.'**
+  String get tutorialRecipesBody;
+
+  /// No description provided for @tutorialHomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find them again'**
+  String get tutorialHomeTitle;
+
+  /// No description provided for @tutorialHomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by title, ingredient or tag, and filter by season and time. Collections group recipes like playlists, in the order you like.'**
+  String get tutorialHomeBody;
+
+  /// No description provided for @tutorialCookTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What can I cook?'**
+  String get tutorialCookTitle;
+
+  /// No description provided for @tutorialCookBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick what you have at home and see which recipes you can make, and what is missing.'**
+  String get tutorialCookBody;
+
+  /// No description provided for @tutorialShoppingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping lists'**
+  String get tutorialShoppingTitle;
+
+  /// No description provided for @tutorialShoppingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a recipe\'s ingredients to one of your lists, scaled to the servings; the same items add up. Tick them off as you shop.'**
+  String get tutorialShoppingBody;
+
+  /// No description provided for @tutorialShareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share and back up'**
+  String get tutorialShareTitle;
+
+  /// No description provided for @tutorialShareBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Share recipes and lists as a file or a QR code. Settings → Backup saves the whole library in one file.'**
+  String get tutorialShareBody;
 }
 
 class _AppLocalizationsDelegate

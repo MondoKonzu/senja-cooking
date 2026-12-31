@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,12 +7,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../data/shopping_repository.dart';
+import '../../domain/qr_frames.dart';
 import '../../domain/shopping.dart';
+import '../../domain/shopping_markdown.dart';
 import '../../domain/units.dart';
 import '../../l10n/app_localizations.dart';
 import '../empty_state.dart';
 import '../format.dart';
 import '../name_dialog.dart';
+import '../qr.dart';
+import '../recipes/share_recipes.dart';
+import '../share_sheet.dart';
 
 enum _ListAction { rename, clearChecked, delete }
 
@@ -53,8 +60,7 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
               builder: (context) => IconButton(
                 tooltip: l10n.share,
                 icon: const Icon(Icons.share_outlined),
-                onPressed:
-                    toBuy.isEmpty ? null : () => _share(context, list, toBuy),
+                onPressed: all.isEmpty ? null : () => _share(context, list, all),
               ),
             ),
             PopupMenuButton<_ListAction>(
@@ -208,21 +214,49 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
     }
   }
 
-  Future<void> _share(
-      BuildContext context, ShoppingList list, List<ShoppingItem> items) {
+  /// The whole list as a Markdown task list ([shoppingListMarkdown]), as a
+  /// .md file or a QR code ([pickShareWay]), both imported again by Senja.
+  Future<void> _share(BuildContext context, ShoppingList list,
+      List<ShoppingItem> items) async {
+    final l10n = AppLocalizations.of(context);
+    final way = await pickShareWay(context,
+        title: l10n.share,
+        subtitle: list.name,
+        fileHint: l10n.shareAsFileListHint);
+    if (way == null || !context.mounted) return;
     final box = context.findRenderObject() as RenderBox?;
-    final text = [
+    final origin =
+        box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+    final text = shoppingListMarkdown(
       list.name,
-      '',
-      for (final i in items)
-        i.quantity == null
-            ? '- ${i.name}'
-            : '- ${formatAmount(context, i.quantity, Unit.fromCode(i.unit))} '
-                '${i.name}',
-    ].join('\n');
-    return ref.read(shareTextProvider)(text,
+      [
+        for (final i in items)
+          (
+            name: i.name,
+            quantity: i.quantity,
+            unit: Unit.fromCode(i.unit),
+            checked: i.isChecked,
+          ),
+      ],
+      (quantity, unit) => formatAmount(context, quantity, unit),
+    );
+    Future<void> shareFile() => ref.read(shareFileProvider)(utf8.encode(text),
+        fileName: '${fileNameFor(list.name, fallback: 'shopping')}.md',
+        mimeType: 'text/markdown',
         subject: list.name,
-        origin: box == null ? null : box.localToGlobal(Offset.zero) & box.size);
+        origin: origin);
+    if (way == ShareWay.file) return shareFile();
+    final payload = shoppingQrPayload(text);
+    if (utf8.encode(payload).length <= qrMaxAnimatedBytes) {
+      return showQrCode(context, list.name,
+          text: payload, hint: l10n.shoppingQrHint);
+    }
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(
+        content: Text(l10n.qrTooLarge),
+        action: SnackBarAction(label: l10n.shareFile, onPressed: shareFile),
+      ));
   }
 
   Future<void> _rename(ShoppingList list) {
@@ -263,7 +297,9 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
   }
 }
 
-/// Adds what is typed, reading a leading amount ("500 g flour").
+/// Adds what is typed, reading an amount before or after the name ("500 g
+/// flour", "flour 500 g", [parseShoppingEntry]), and shows below the field
+/// how it is read.
 class _AddItemField extends ConsumerStatefulWidget {
   const _AddItemField({required this.listId});
 
@@ -274,7 +310,8 @@ class _AddItemField extends ConsumerStatefulWidget {
 }
 
 class _AddItemFieldState extends ConsumerState<_AddItemField> {
-  final _controller = TextEditingController();
+  late final _controller = TextEditingController()
+    ..addListener(() => setState(() {}));
   final _focus = FocusNode();
 
   @override
@@ -298,6 +335,17 @@ class _AddItemFieldState extends ConsumerState<_AddItemField> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final text = _controller.text.trim();
+    final entry = parseShoppingEntry(text);
+    final quantity = entry.quantity;
+    final preview = text.isEmpty
+        ? null
+        : entry.name.isEmpty
+            ? l10n.shoppingAddNeedsName
+            : quantity == null
+                ? l10n.shoppingAddPreviewName(entry.name)
+                : l10n.shoppingAddPreview(
+                    entry.name, formatAmount(context, quantity, entry.unit));
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: TextField(
@@ -305,7 +353,14 @@ class _AddItemFieldState extends ConsumerState<_AddItemField> {
         focusNode: _focus,
         decoration: InputDecoration(
           hintText: l10n.shoppingAddHint,
-          prefixIcon: const Icon(Icons.add),
+          prefixIcon: IconButton(
+            tooltip: l10n.shoppingAddItem,
+            icon: const Icon(Icons.add),
+            onPressed: entry.name.isEmpty
+                ? null
+                : () => _submit(_controller.text),
+          ),
+          helperText: preview,
         ),
         textCapitalization: TextCapitalization.sentences,
         textInputAction: TextInputAction.done,

@@ -5,6 +5,7 @@ import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../data/recipe_repository.dart';
 import '../../data/shopping_repository.dart';
+import '../../domain/recipe_input.dart';
 import '../../domain/units.dart';
 import '../../l10n/app_localizations.dart';
 import '../collections/add_to_collection.dart';
@@ -15,8 +16,9 @@ import 'delete_recipe.dart';
 import 'recipe_editor_page.dart';
 import 'share_recipes.dart';
 
-/// A published recipe. Each opening counts towards the "most opened" order
-/// of collections.
+/// A recipe in read mode, published or draft (drafts get a banner with a
+/// Publish button). Each opening counts towards the "most opened" order of
+/// collections.
 class RecipeDetailPage extends ConsumerStatefulWidget {
   const RecipeDetailPage({super.key, required this.recipeId});
 
@@ -42,8 +44,8 @@ class _RecipeDetailPageState extends ConsumerState<RecipeDetailPage> {
     final d = details.value;
 
     return Scaffold(
+      // The title is in the body: next to the actions it has no room.
       appBar: AppBar(
-        title: Text(d == null ? '' : _title(l10n, d)),
         actions: [
           if (d != null) ...[
             IconButton(
@@ -58,38 +60,42 @@ class _RecipeDetailPageState extends ConsumerState<RecipeDetailPage> {
                   .read(recipeRepositoryProvider)
                   .setFavorite(recipeId, !d.recipe.isFavorite),
             ),
-            if (!d.recipe.isDraft)
-              Builder(
-                // Its own context, so the share sheet anchors to the button.
-                builder: (context) => IconButton(
-                  tooltip: l10n.share,
-                  icon: const Icon(Icons.share_outlined),
-                  onPressed: () => shareRecipes(context, ref, [recipeId]),
-                ),
-              ),
-            if (!d.recipe.isDraft)
-              IconButton(
-                tooltip: l10n.addToCollection,
-                icon: const Icon(Icons.playlist_add),
-                onPressed: () => showCollectionsSheet(context, recipeId),
-              ),
             IconButton(
               tooltip: l10n.edit,
               icon: const Icon(Icons.edit_outlined),
-              onPressed: () async {
-                final navigator = Navigator.of(context);
-                final movedToDraft = await navigator.push<bool>(
-                    MaterialPageRoute(
-                        builder: (_) => RecipeEditorPage(recipeId: recipeId)));
-                // A draft has no detail page.
-                if (movedToDraft == true) navigator.pop();
-              },
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => RecipeEditorPage(
+                      recipeId: recipeId, openDetailOnPublish: false))),
             ),
-            IconButton(
-              tooltip: l10n.delete,
-              icon: const Icon(Icons.delete_outline),
-              onPressed: () => deleteRecipe(context, ref,
-                  id: recipeId, title: d.recipe.title),
+            Builder(
+              // Its own context, so the share sheet anchors to the button.
+              builder: (context) => PopupMenuButton<_Action>(
+                onSelected: (action) => switch (action) {
+                  _Action.share => shareRecipes(context, ref, [recipeId]),
+                  _Action.addToCollection =>
+                    showCollectionsSheet(context, recipeId),
+                  _Action.delete => deleteRecipe(context, ref,
+                      id: recipeId, title: d.recipe.title),
+                },
+                itemBuilder: (_) => [
+                  for (final (action, icon, label) in [
+                    if (!d.recipe.isDraft) ...[
+                      (_Action.share, Icons.share_outlined, l10n.share),
+                      (_Action.addToCollection, Icons.playlist_add,
+                          l10n.addToCollection),
+                    ],
+                    (_Action.delete, Icons.delete_outline, l10n.delete),
+                  ])
+                    PopupMenuItem(
+                      value: action,
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(icon),
+                        title: Text(label),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ],
         ],
@@ -102,10 +108,9 @@ class _RecipeDetailPageState extends ConsumerState<RecipeDetailPage> {
       },
     );
   }
-
-  String _title(AppLocalizations l10n, RecipeDetails d) =>
-      d.recipe.title.isEmpty ? l10n.untitled : d.recipe.title;
 }
+
+enum _Action { share, addToCollection, delete }
 
 class _Body extends ConsumerStatefulWidget {
   const _Body(this.d);
@@ -138,6 +143,13 @@ class _BodyState extends ConsumerState<_Body> {
           _Gallery([for (final p in d.photos) p.path]),
           const SizedBox(height: 16),
         ],
+        if (r.isDraft) ...[
+          _DraftBanner(r.id),
+          const SizedBox(height: 16),
+        ],
+        Text(r.title.isEmpty ? l10n.untitled : r.title,
+            style: theme.textTheme.headlineMedium),
+        const SizedBox(height: 12),
         if (r.description != null) ...[
           Text(r.description!, style: theme.textTheme.bodyLarge),
           const SizedBox(height: 16),
@@ -221,6 +233,59 @@ class _BodyState extends ConsumerState<_Body> {
         ],
       ],
     );
+  }
+}
+
+/// "Draft", what that means, and a way to publish it.
+class _DraftBanner extends ConsumerWidget {
+  const _DraftBanner(this.recipeId);
+
+  final int recipeId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Card.filled(
+      margin: EdgeInsets.zero,
+      color: theme.colorScheme.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        child: Row(
+          children: [
+            Icon(Icons.edit_note, color: theme.colorScheme.onSecondaryContainer),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.draft, style: theme.textTheme.titleSmall),
+                  Text(l10n.draftReadHint, style: theme.textTheme.bodySmall),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: () => _publish(context, ref),
+              child: Text(l10n.publish),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _publish(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final problem = await ref.read(recipeRepositoryProvider).publish(recipeId);
+    messenger.showSnackBar(SnackBar(
+      content: Text(switch (problem) {
+        null => l10n.published,
+        PublishProblem.missingTitle => l10n.publishMissingTitle,
+        PublishProblem.missingContent => l10n.publishMissingContent,
+      }),
+    ));
   }
 }
 

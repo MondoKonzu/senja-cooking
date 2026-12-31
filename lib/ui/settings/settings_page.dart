@@ -9,8 +9,10 @@ import '../../data/recipe_file.dart';
 import '../../domain/season.dart';
 import '../../l10n/app_localizations.dart';
 import '../import_file.dart';
+import '../tutorial_page.dart';
 
-/// Hemisphere, language, and the manual library export and import.
+/// Hemisphere, language, the manual library export and import, and the
+/// guide ([TutorialPage]).
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
 
@@ -83,7 +85,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               }
             },
           ),
-          header(l10n.library),
+          header(l10n.backupSection),
           Builder(
             // Its own context, so the share sheet anchors to the tile.
             builder: (context) => ListTile(
@@ -100,6 +102,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             subtitle: Text(l10n.importLibraryHint),
             enabled: !_busy,
             onTap: _import,
+          ),
+          ListTile(
+            leading: const Icon(Icons.help_outline),
+            title: Text(l10n.tutorialGuide),
+            subtitle: Text(l10n.tutorialGuideHint),
+            onTap: () => openTutorial(context),
           ),
           if (ref.watch(appVersionProvider).value case final version?)
             ListTile(

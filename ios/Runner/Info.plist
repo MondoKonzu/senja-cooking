@@ -72,7 +72,7 @@
 			<string>it</string>
 		</array>
 		<key>NSCameraUsageDescription</key>
-		<string>Take photos of your recipes.</string>
+		<string>Take photos of your recipes and scan shopping list QR codes.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
 		<string>Add photos from your library to your recipes.</string>
 		<key>UIStatusBarHidden</key>

@@ -10,6 +10,7 @@ import '../domain/recipe_input.dart';
 import '../domain/season.dart';
 import '../domain/units.dart';
 import 'collection_repository.dart';
+import 'photo_thumbnail.dart';
 import 'photo_storage.dart';
 import 'recipe_repository.dart';
 
@@ -375,6 +376,18 @@ class FileCollection {
 
 /// Sharing recipes, or whole collections, as a file. Importing is
 /// [RecipeImporter]'s job.
+/// Which photos [RecipeFiles.export] puts in the file.
+enum PhotoExport {
+  /// Every photo, byte for byte (files).
+  full,
+
+  /// Only the cover, shrunk ([shrinkPhoto]), for an animated QR code.
+  cover,
+
+  /// None, for a single QR code.
+  none,
+}
+
 class RecipeFiles {
   RecipeFiles(this._recipes, this._collections, this._photos);
 
@@ -384,10 +397,11 @@ class RecipeFiles {
 
   /// The published recipes among [ids], in that order, followed by those
   /// of the collections in [collectionIds] (each written with its name,
-  /// order and sort mode), with their photos.
+  /// order and sort mode), with the [photos] asked for.
   Future<Uint8List> export(
     List<int> ids, {
     List<int> collectionIds = const [],
+    PhotoExport photos = PhotoExport.full,
   }) async {
     final files = <String, Uint8List>{};
     final entries = <Map<String, Object?>>[];
@@ -396,13 +410,23 @@ class RecipeFiles {
       if (index[id] case final i?) return i;
       final d = await _recipes.getRecipe(id);
       if (d == null || d.recipe.isDraft) return null;
-      entries.add(
-        await RecipeEntry.write(
-          d,
-          photos: _photos,
-          files: files,
-        ),
+      final entry = await RecipeEntry.write(
+        d,
+        photos: photos == PhotoExport.full ? _photos : null,
+        files: files,
       );
+      if (photos == PhotoExport.cover && d.photos.isNotEmpty) {
+        final file = _photos.file(d.photos.first.path);
+        final small =
+            await file.exists() ? await shrinkPhoto(await file.readAsBytes()) : null;
+        if (small != null) {
+          final path =
+              'photos/${p.basenameWithoutExtension(d.photos.first.path)}.jpg';
+          files[path] = small;
+          entry['photos'] = [path];
+        }
+      }
+      entries.add(entry);
       return index[id] = entries.length - 1;
     }
 

@@ -58,6 +58,18 @@ void main() {
     ]);
   });
 
+  test('checked items are added as they are, never merged', () async {
+    await shopping.addItems(list, [
+      const ShoppingItemInput('milk', quantity: 1, unit: Unit.l),
+    ]);
+    await shopping.addItems(list, [
+      const ShoppingItemInput('milk',
+          quantity: 1, unit: Unit.l, isChecked: true),
+      const ShoppingItemInput('milk', quantity: 1, unit: Unit.l),
+    ]);
+    expect(await items(), ['2.0 l milk', '1.0 l milk (x)']);
+  });
+
   test('checked items are not merged into and sort last', () async {
     await shopping.addItems(list, [
       const ShoppingItemInput('milk', quantity: 1, unit: Unit.l),

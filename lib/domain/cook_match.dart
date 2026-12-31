@@ -1,3 +1,4 @@
+import 'ingredient_line.dart';
 import 'normalize.dart';
 
 /// Ingredients assumed to be at home, skipped by "What can I cook?" unless
@@ -22,6 +23,97 @@ bool covers(String have, String needed) {
   if (have == needed) return true;
   final words = needed.split(' ').toSet();
   return have.split(' ').every(words.contains);
+}
+
+/// One row of the Cook tab's ingredient list: an ingredient and those that
+/// contain it ("farina", "farina di mandorle"), or differ from it only by
+/// preparation or size words ("zenzero", "zenzero fresco").
+class IngredientGroup {
+  const IngredientGroup(this.key, this.name, {this.variants = const []});
+
+  /// Normalized root name. Its words are in every member's key, so picking
+  /// it covers all of them ([covers]).
+  final String key;
+
+  /// What the row shows: the root member as written, else the first
+  /// root-level member's base name.
+  final String name;
+
+  /// The other members' names, A to Z.
+  final List<String> variants;
+}
+
+/// Groups [known] ingredients (normalized key and name, one per key), A to
+/// Z by name (case and accents ignored). Each goes, without its
+/// preparation words ([ingredientBaseName]), under the shortest such base
+/// whose words it all has: "farina di riso integrale" under "farina" when
+/// "farina" is known. On a tie the base with the ingredient's first word
+/// wins (the Italian head noun: "succo di limone" under "succo", not
+/// "limone"), then the alphabetically first.
+List<IngredientGroup> groupIngredients(
+    Iterable<(String key, String name)> known) {
+  final byBase = <String, List<(String, String)>>{};
+  for (final (key, name) in known) {
+    final base = normalizeIngredientName(ingredientBaseName(name));
+    byBase.putIfAbsent(base.isEmpty ? key : base, () => []).add((key, name));
+  }
+
+  // Bases by word, to find the candidates for a root quickly.
+  final byWord = <String, List<List<String>>>{};
+  for (final base in byBase.keys) {
+    final words = base.split(' ');
+    for (final w in words.toSet()) {
+      byWord.putIfAbsent(w, () => []).add(words);
+    }
+  }
+  String rootOf(String base) {
+    final words = base.split(' ');
+    final have = words.toSet();
+    List<String>? best;
+    int rank(List<String> r) => r.toSet().length;
+    for (final candidate in {
+      for (final w in have) ...?byWord[w],
+    }) {
+      if (!candidate.every(have.contains)) continue;
+      if (best == null) {
+        best = candidate;
+        continue;
+      }
+      var c = rank(candidate).compareTo(rank(best));
+      if (c == 0) {
+        final head = words.first;
+        c = (best.contains(head) ? 1 : 0)
+            .compareTo(candidate.contains(head) ? 1 : 0);
+      }
+      if (c == 0) c = candidate.join(' ').compareTo(best.join(' '));
+      if (c < 0) best = candidate;
+    }
+    return best!.join(' ');
+  }
+
+  final members = <String, List<(String, String)>>{};
+  for (final MapEntry(key: base, value: list) in byBase.entries) {
+    members.putIfAbsent(rootOf(base), () => []).addAll(list);
+  }
+  int byName((String, String) a, (String, String) b) =>
+      sortKey(a.$2).compareTo(sortKey(b.$2));
+  final groups = [
+    for (final MapEntry(key: root, value: list) in members.entries)
+      () {
+        list.sort(byName);
+        final plain = list.where((m) => m.$1 == root).firstOrNull;
+        final rootLevel = [...byBase[root]!]..sort(byName);
+        return IngredientGroup(
+          root,
+          plain?.$2 ?? ingredientBaseName(rootLevel.first.$2),
+          variants: [
+            for (final (key, name) in list)
+              if (key != root) name,
+          ],
+        );
+      }(),
+  ]..sort((a, b) => sortKey(a.name).compareTo(sortKey(b.name)));
+  return groups;
 }
 
 /// How well the user's ingredients cover one recipe.
@@ -92,11 +184,9 @@ class CookSearch {
   /// Null: any number of missing ingredients.
   final int? maxMissing;
 
-  /// Adds [name] unless an ingredient with the same normalized name is
+  /// Adds the ingredient (group) [key], shown as [name], unless it is
   /// already there.
-  CookSearch add(String name) {
-    name = name.trim();
-    final key = normalizeIngredientName(name);
+  CookSearch add(String key, String name) {
     if (key.isEmpty || have.containsKey(key)) return this;
     return _copy(have: {...have, key: name});
   }

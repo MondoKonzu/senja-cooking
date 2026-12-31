@@ -16,8 +16,9 @@ import '../recipes/recipe_tile.dart';
 import '../shopping/add_to_shopping_list.dart';
 
 /// Body of the Cook tab ("What can I cook?"). First the user ticks the
-/// ingredients they have in the full alphabetical list of those used in
-/// their recipes (or types any other), then "Show recipes" lists published
+/// ingredients they have in the alphabetical list of those used in their
+/// recipes (grouped by [groupIngredients]; the field only searches it) and
+/// sets how many may be missing, then "Show recipes" lists published
 /// recipes ranked by how many of their ingredients are covered; "Edit
 /// ingredients" (or back) returns to the list.
 class CookPage extends ConsumerStatefulWidget {
@@ -42,15 +43,6 @@ class _CookPageState extends ConsumerState<CookPage> {
   }
 
   CookSearchNotifier get _notifier => ref.read(cookSearchProvider.notifier);
-
-  /// Adds what was typed (any ingredient, not only listed ones).
-  void _addTyped() {
-    final text = _query.text.trim();
-    if (text.isEmpty) return;
-    _notifier.update((s) => s.add(text));
-    _query.clear();
-    _focus.requestFocus();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -132,19 +124,17 @@ class _CookPageState extends ConsumerState<CookPage> {
                         onPressed: _query.clear,
                       ),
               ),
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _addTyped(),
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _focus.unfocus(),
             ),
           ),
         ),
         if (search.have.isNotEmpty) _picked(search),
+        _options(search),
         Expanded(
           child: ListenableBuilder(
             listenable: _query,
-            builder: (context, _) => _IngredientList(
-              query: _query.text,
-              onAddTyped: _addTyped,
-            ),
+            builder: (context, _) => _IngredientList(query: _query.text),
           ),
         ),
         Material(
@@ -173,9 +163,50 @@ class _CookPageState extends ConsumerState<CookPage> {
     );
   }
 
-  Widget _resultsView(CookSearch search) {
+  /// Skip staples and how many ingredients may be missing, on both views,
+  /// so the count on "Show recipes" already follows them.
+  Widget _options(CookSearch search) {
     final l10n = AppLocalizations.of(context);
     final max = search.maxMissing;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          MenuChip(
+            label: switch (max) {
+              null => l10n.cookMissingTitle,
+              0 => l10n.cookMissingNone,
+              _ => l10n.cookMissingUpTo(max),
+            },
+            active: max != null,
+            onPressed: () async {
+              final picked = await pickOne<int>(
+                  context, l10n.cookMissingTitle, [
+                for (final n in _missingOptions)
+                  (
+                    n,
+                    n == 0 ? l10n.cookMissingNone : l10n.cookMissingUpTo(n)
+                  ),
+              ], max);
+              if (picked != null) {
+                _notifier.update((s) => s.withMaxMissing(picked.$1));
+              }
+            },
+          ),
+          FilterChip(
+            label: Text(l10n.cookSkipStaples),
+            selected: search.skipStaples,
+            onSelected: (on) => _notifier.update((s) => s.withSkipStaples(on)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _resultsView(CookSearch search) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -191,65 +222,23 @@ class _CookPageState extends ConsumerState<CookPage> {
           ),
         ),
         _picked(search),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(
-            children: [
-              for (final chip in <Widget>[
-                FilterChip(
-                  label: Text(l10n.cookSkipStaples),
-                  selected: search.skipStaples,
-                  onSelected: (on) =>
-                      _notifier.update((s) => s.withSkipStaples(on)),
-                ),
-                MenuChip(
-                  label: switch (max) {
-                    null => l10n.cookMissingTitle,
-                    0 => l10n.cookMissingNone,
-                    _ => l10n.cookMissingUpTo(max),
-                  },
-                  active: max != null,
-                  onPressed: () async {
-                    final picked = await pickOne<int>(
-                        context, l10n.cookMissingTitle, [
-                      for (final n in _missingOptions)
-                        (
-                          n,
-                          n == 0
-                              ? l10n.cookMissingNone
-                              : l10n.cookMissingUpTo(n)
-                        ),
-                    ], max);
-                    if (picked != null) {
-                      _notifier.update((s) => s.withMaxMissing(picked.$1));
-                    }
-                  },
-                ),
-              ])
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 8),
-                  child: chip,
-                ),
-            ],
-          ),
-        ),
+        _options(search),
         const Expanded(child: _Results()),
       ],
     );
   }
 }
 
-/// Every ingredient used in published recipes, A to Z under letter
-/// headers, each with a checkbox. Built lazily ([ListView.builder]), so
-/// only the visible rows exist however many ingredients there are.
-/// [query] narrows it; when it isn't one of them exactly, the first row
-/// offers to add it as typed.
+/// Every ingredient used in published recipes, grouped
+/// ([IngredientGroup]: the variants are written under the name), A to Z
+/// under letter headers, each with a checkbox. Built lazily
+/// ([ListView.builder]), so only the visible rows exist however many
+/// ingredients there are. [query] narrows it to groups whose name or a
+/// variant contains it.
 class _IngredientList extends ConsumerWidget {
-  const _IngredientList({required this.query, required this.onAddTyped});
+  const _IngredientList({required this.query});
 
   final String query;
-  final VoidCallback onAddTyped;
 
   /// The heading an ingredient goes under: its first letter, or "#".
   static String _letter(String name) {
@@ -267,42 +256,33 @@ class _IngredientList extends ConsumerWidget {
     final typed = query.trim();
     final key = normalizeIngredientName(typed);
     final folded = sortKey(typed);
+    bool hit(String name) =>
+        normalizeIngredientName(name).contains(key) ||
+        sortKey(name).contains(folded);
     final shown = typed.isEmpty
         ? all
         : [
-            for (final i in all)
-              if (i.$1.contains(key) || sortKey(i.$2).contains(folded)) i,
+            for (final g in all)
+              if (g.key.contains(key) || hit(g.name) || g.variants.any(hit)) g,
           ];
-    final offerTyped = typed.isNotEmpty &&
-        key.isNotEmpty &&
-        !have.containsKey(key) &&
-        !shown.any((i) => i.$1 == key);
 
     // Headers and ingredients in one flat list, for the builder.
     final rows = <Object>[];
     String? letter;
-    for (final i in shown) {
-      final l = _letter(i.$2);
+    for (final g in shown) {
+      final l = _letter(g.name);
       if (l != letter) rows.add(letter = l);
-      rows.add(i);
+      rows.add(g);
     }
-    final leading = offerTyped ? 1 : 0;
 
-    if (rows.isEmpty && !offerTyped) {
+    if (rows.isEmpty) {
       return Center(child: Text(l10n.cookNoIngredients));
     }
     return ListView.builder(
       padding: const EdgeInsets.only(top: 8, bottom: 8),
-      itemCount: leading + rows.length,
+      itemCount: rows.length,
       itemBuilder: (context, index) {
-        if (index < leading) {
-          return ListTile(
-            leading: const Icon(Icons.add),
-            title: Text(l10n.cookAddTyped(typed)),
-            onTap: onAddTyped,
-          );
-        }
-        final row = rows[index - leading];
+        final row = rows[index];
         if (row is String) {
           return Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
@@ -311,15 +291,19 @@ class _IngredientList extends ConsumerWidget {
                     ?.copyWith(color: theme.colorScheme.secondary)),
           );
         }
-        final (key, name) = row as (String, String);
-        final picked = have.containsKey(key);
+        final group = row as IngredientGroup;
+        final picked = have.containsKey(group.key);
         return CheckboxListTile(
-          key: ValueKey(key),
+          key: ValueKey(group.key),
           value: picked,
-          title: Text(name),
+          title: Text(group.name),
+          subtitle: group.variants.isEmpty
+              ? null
+              : Text(group.variants.join(', '),
+                  maxLines: 2, overflow: TextOverflow.ellipsis),
           controlAffinity: ListTileControlAffinity.leading,
           onChanged: (_) => ref.read(cookSearchProvider.notifier).update(
-              (s) => picked ? s.remove(key) : s.add(name)),
+              (s) => picked ? s.remove(group.key) : s.add(group.key, group.name)),
         );
       },
     );

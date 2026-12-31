@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
 import '../../data/shopping_repository.dart';
+import '../../domain/shopping_markdown.dart';
 import '../../l10n/app_localizations.dart';
 import '../format.dart';
 import '../name_dialog.dart';
@@ -26,18 +27,37 @@ Future<int?> createShoppingList(BuildContext context, WidgetRef ref) async {
   return created;
 }
 
+/// Puts a list read from a file ([parseShoppingMarkdown]) through
+/// [addToShoppingList], proposing a new list with the file's name.
+Future<void> importShoppingList(
+    BuildContext context, WidgetRef ref, ShoppingMarkdown list) {
+  final l10n = AppLocalizations.of(context);
+  return addToShoppingList(
+    context,
+    ref,
+    [
+      for (final i in list.items)
+        ShoppingItemInput(i.name,
+            quantity: i.quantity, unit: i.unit, isChecked: i.checked),
+    ],
+    newListName: list.name ?? l10n.shoppingDefaultName,
+  );
+}
+
 /// Lets the user pick a list and which of [items] to add (all ticked), then
 /// adds them and offers to open the list. Without any list, a "Shopping"
-/// list is created.
+/// list is created. With [newListName], a new list of that name is
+/// proposed first, created on adding ("name (imported)" when taken).
 Future<void> addToShoppingList(
-    BuildContext context, WidgetRef ref, List<ShoppingItemInput> items) async {
+    BuildContext context, WidgetRef ref, List<ShoppingItemInput> items,
+    {String? newListName}) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final navigator = Navigator.of(context);
   final added = await showModalBottomSheet<(int, String, int)>(
     context: context,
     isScrollControlled: true,
-    builder: (_) => _AddSheet(items),
+    builder: (_) => _AddSheet(items, newListName: newListName),
   );
   if (added == null) return;
   final (listId, name, count) = added;
@@ -56,9 +76,10 @@ Future<void> addToShoppingList(
 
 /// Pops with the list's id and name and how many items were added.
 class _AddSheet extends ConsumerStatefulWidget {
-  const _AddSheet(this.items);
+  const _AddSheet(this.items, {this.newListName});
 
   final List<ShoppingItemInput> items;
+  final String? newListName;
 
   @override
   ConsumerState<_AddSheet> createState() => _AddSheetState();
@@ -68,8 +89,11 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
   /// Stands for "New list…" in the list picker.
   static const _newList = -1;
 
+  /// Stands for the proposed list named [_AddSheet.newListName].
+  static const _namedList = -2;
+
   late final _picked = {for (var i = 0; i < widget.items.length; i++) i};
-  int? _listId;
+  late int? _listId = widget.newListName == null ? null : _namedList;
 
   Future<void> _add(List<ShoppingListSummary> lists) async {
     final l10n = AppLocalizations.of(context);
@@ -77,7 +101,9 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
     final repo = ref.read(shoppingRepositoryProvider);
     var listId = _selected(lists);
     var name = lists.where((s) => s.list.id == listId).firstOrNull?.list.name;
-    if (listId == null || name == null) {
+    if (listId == _namedList) {
+      (listId, name) = await _createNamed(widget.newListName!);
+    } else if (listId == null || name == null) {
       name = l10n.shoppingDefaultName;
       listId = await repo.createList(name);
       if (listId == null) return;
@@ -91,11 +117,26 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
     navigator.pop((listId, name, chosen.length));
   }
 
+  /// Creates [name], or "name (imported)", "name (imported 2)" when taken.
+  Future<(int, String)> _createNamed(String name) async {
+    final l10n = AppLocalizations.of(context);
+    final repo = ref.read(shoppingRepositoryProvider);
+    for (var n = 1;; n++) {
+      final candidate = switch (n) {
+        1 => name,
+        2 => '$name (${l10n.importedSuffix})',
+        _ => '$name (${l10n.importedSuffix} ${n - 1})',
+      };
+      final id = await repo.createList(candidate);
+      if (id != null) return (id, candidate);
+    }
+  }
+
   /// The chosen list, else the last one used, else the first.
   int? _selected(List<ShoppingListSummary> lists) {
     bool exists(int? id) => lists.any((s) => s.list.id == id);
     final last = ref.read(lastShoppingListProvider);
-    if (exists(_listId)) return _listId;
+    if (_listId == _namedList || exists(_listId)) return _listId;
     if (exists(last)) return last;
     return lists.firstOrNull?.list.id;
   }
@@ -133,6 +174,11 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
                     isExpanded: true,
                     hint: Text(l10n.shoppingDefaultName),
                     items: [
+                      if (widget.newListName case final name?)
+                        DropdownMenuItem(
+                          value: _namedList,
+                          child: Text(l10n.newShoppingListNamed(name)),
+                        ),
                       for (final s in lists ?? const <ShoppingListSummary>[])
                         DropdownMenuItem(
                             value: s.list.id, child: Text(s.list.name)),
@@ -160,7 +206,13 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
                       value: _picked.contains(i),
                       onChanged: (on) => setState(
                           () => on! ? _picked.add(i) : _picked.remove(i)),
-                      title: Text(item.name),
+                      title: Text(
+                        item.name,
+                        style: item.isChecked
+                            ? const TextStyle(
+                                decoration: TextDecoration.lineThrough)
+                            : null,
+                      ),
                       subtitle: item.quantity == null
                           ? null
                           : Text(formatAmount(

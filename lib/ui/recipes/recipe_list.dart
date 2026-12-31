@@ -8,7 +8,6 @@ import '../empty_state.dart';
 import '../section_header.dart';
 import 'delete_recipe.dart';
 import 'recipe_detail_page.dart';
-import 'recipe_editor_page.dart';
 import 'recipe_selection.dart';
 import 'recipe_tile.dart';
 
@@ -50,7 +49,7 @@ class RecipeList extends ConsumerWidget {
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (_) =>
-                        RecipeEditorPage(recipeId: summary.recipe.id),
+                        RecipeDetailPage(recipeId: summary.recipe.id),
                   ),
                 ),
                 trailing: isStaleDraft(summary.recipe.updatedAt, now)

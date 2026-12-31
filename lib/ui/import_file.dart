@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:developer';
 
 import 'package:flutter/foundation.dart';
@@ -7,9 +8,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/providers.dart';
 import '../data/recipe_file.dart';
 import '../data/recipe_import.dart';
+import '../domain/shopping_markdown.dart';
 import '../l10n/app_localizations.dart';
 import 'recipes/recipe_detail_page.dart';
-import 'recipes/recipe_editor_page.dart';
+import 'shopping/add_to_shopping_list.dart';
 
 /// Lets the user pick a recipe file or library backup and imports it with
 /// [importFile].
@@ -20,7 +22,8 @@ Future<void> pickAndImportFile(BuildContext context, WidgetRef ref,
   await importFileBytes(context, ref, bytes, onBusy: onBusy);
 }
 
-/// Imports a recipe file or library backup, from the picker or opened with
+/// Imports a recipe file, library backup or shopping list (Markdown or
+/// plain text, [parseShoppingMarkdown]), from the picker or opened with
 /// the app. Says so when it can't be read.
 Future<void> importFileBytes(BuildContext context, WidgetRef ref,
     Uint8List bytes, {ValueChanged<bool>? onBusy}) async {
@@ -28,6 +31,9 @@ Future<void> importFileBytes(BuildContext context, WidgetRef ref,
   try {
     file = RecipeFile.decode(bytes);
   } on FormatException {
+    if (_shoppingListIn(bytes) case final list?) {
+      return importShoppingList(context, ref, list);
+    }
     _showFailed(context);
     return;
   }
@@ -90,7 +96,7 @@ Future<void> importFile(
     if (!preview.isLibrary &&
         preview.collections.isEmpty &&
         result.recipeIds.length == 1) {
-      await _openImportedRecipe(ref, navigator, result.recipeIds.single);
+      await _openImportedRecipe(navigator, result.recipeIds.single);
     }
   } on FormatException {
     messenger.showSnackBar(SnackBar(content: Text(l10n.importFailed)));
@@ -99,6 +105,15 @@ Future<void> importFile(
     messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
   } finally {
     onBusy?.call(false);
+  }
+}
+
+/// The shopping list in a UTF-8 text file, if it is one.
+ShoppingMarkdown? _shoppingListIn(Uint8List bytes) {
+  try {
+    return parseShoppingMarkdown(utf8.decode(bytes));
+  } on FormatException {
+    return null;
   }
 }
 
@@ -114,16 +129,9 @@ void _invalidateRestoredState(WidgetRef ref) {
     ..invalidate(lastShoppingListProvider);
 }
 
-Future<void> _openImportedRecipe(
-    WidgetRef ref, NavigatorState navigator, int id) async {
-  final details = await ref.read(recipeRepositoryProvider).getRecipe(id);
-  if (details == null) return;
-  await navigator.push(MaterialPageRoute(
-    builder: (_) => details.recipe.isDraft
-        ? RecipeEditorPage(recipeId: id)
-        : RecipeDetailPage(recipeId: id),
-  ));
-}
+Future<void> _openImportedRecipe(NavigatorState navigator, int id) =>
+    navigator.push(
+        MaterialPageRoute(builder: (_) => RecipeDetailPage(recipeId: id)));
 
 void _showFailed(BuildContext context) {
   final l10n = AppLocalizations.of(context);

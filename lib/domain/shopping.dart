@@ -1,3 +1,4 @@
+import 'ingredient_line.dart';
 import 'units.dart';
 
 /// An amount on the shopping list. A null [quantity] means "some", and a
@@ -30,21 +31,30 @@ Amount? mergeAmounts(Amount a, Amount b) {
 
 bool _isCount(Unit? u) => u == null || u == Unit.piece;
 
-/// Reads a typed entry such as "500 g flour", "2 eggs", "1,5kg potatoes"
-/// or "basil": an optional leading number, an optional unit code, then the
-/// name. The name is empty when only an amount was typed.
+/// Reads a typed entry with the amount before or after the name: "500 g
+/// flour", "flour 500 g", "farina 500g", "2 spicchi aglio", "eggs 6" or
+/// "basil". Units are read in English and Italian, as words or codes
+/// ([splitLeadingAmount], [splitTrailingAmount]); a separator between name
+/// and amount ("flour: 500 g", "flour - 500 g") is dropped. The name is
+/// empty when only an amount was typed.
 ({String name, double? quantity, Unit? unit}) parseShoppingEntry(
     String text) {
-  text = text.trim();
-  final m = RegExp(r'^(\d+(?:[.,]\d+)?)\s*(.*)$').firstMatch(text);
-  if (m == null) return (name: text, quantity: null, unit: null);
-  final quantity = double.parse(m[1]!.replaceAll(',', '.'));
-  var rest = m[2]!.trim();
-  final word = RegExp(r'^(\S+)\s*(.*)$').firstMatch(rest);
-  Unit? unit;
-  if (word != null) {
-    unit = Unit.fromCode(word[1]!.toLowerCase());
-    if (unit != null) rest = word[2]!.trim();
+  text = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+  final leading = splitLeadingAmount(text);
+  if (leading.quantity != null) {
+    return (
+      name: _cleanName(leading.rest),
+      quantity: leading.quantity,
+      unit: leading.unit,
+    );
   }
-  return (name: rest, quantity: quantity, unit: unit);
+  final trailing = splitTrailingAmount(text);
+  return (
+    name: _cleanName(trailing.rest),
+    quantity: trailing.quantity,
+    unit: trailing.unit,
+  );
 }
+
+String _cleanName(String name) =>
+    name.replaceAll(RegExp(r'^[\s:,\-–]+|[\s:,\-–]+$'), '');

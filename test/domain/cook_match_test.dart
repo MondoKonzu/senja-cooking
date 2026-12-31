@@ -58,4 +58,59 @@ void main() {
     final m = matchRecipes(recipes, have(['flour', 'cucumber']));
     expect(titles(m), ['salad', 'bread']);
   });
+
+  group('groupIngredients', () {
+    List<(String, String)> known(List<String> names) =>
+        [for (final n in names) (normalizeIngredientName(n), n)];
+    List<(String, String)> rows(List<IngredientGroup> groups) =>
+        [for (final g in groups) (g.name, g.variants.join(', '))];
+
+    test('preparation and size words share a row', () {
+      final groups = groupIngredients(known(
+          ['zenzero grattugiato', 'Zenzero', 'zenzero fresco', 'aglio']));
+      expect(rows(groups), [
+        ('aglio', ''),
+        ('Zenzero', 'zenzero fresco, zenzero grattugiato'),
+      ]);
+      expect(groups.last.key, normalizeIngredientName('zenzero'));
+    });
+
+    test('without a plain member the row is the base name', () {
+      expect(rows(groupIngredients(known(['fresh ginger', 'grated ginger']))),
+          [('ginger', 'fresh ginger, grated ginger')]);
+    });
+
+    test('ingredients go under the shortest one they contain', () {
+      expect(
+          rows(groupIngredients(known([
+            'farina di mandorle', 'farina', 'farina di riso integrale',
+            'pomodori secchi', 'pomodori', 'pepe nero',
+          ]))),
+          [
+            ('farina', 'farina di mandorle, farina di riso integrale'),
+            ('pepe nero', ''),
+            ('pomodori', 'pomodori secchi'),
+          ]);
+    });
+
+    test('without the shorter one it stays its own row', () {
+      expect(rows(groupIngredients(known(['farina di mandorle', 'zucchero']))),
+          [('farina di mandorle', ''), ('zucchero', '')]);
+    });
+
+    test('a tie goes to the first word', () {
+      expect(
+          rows(groupIngredients(
+              known(['limone', 'succo di limone', 'succo']))),
+          [('limone', ''), ('succo', 'succo di limone')]);
+    });
+
+    test('a picked group covers all its variants', () {
+      final group = groupIngredients(known(['zenzero fresco'])).single;
+      final m = matchRecipes([
+        ('soup', [normalizeIngredientName('zenzero fresco')]),
+      ], {group.key});
+      expect(m.single.missing, isEmpty);
+    });
+  });
 }

@@ -20,6 +20,7 @@ class ShoppingItemInput {
     this.quantity,
     this.unit,
     this.sourceRecipeId,
+    this.isChecked = false,
   });
 
   final String name;
@@ -30,11 +31,15 @@ class ShoppingItemInput {
   /// Null for a plain count.
   final Unit? unit;
   final int? sourceRecipeId;
+
+  /// Already in the cart, e.g. from an imported list. Never merged.
+  final bool isChecked;
 }
 
 /// Several named shopping lists. Adding an item that is already on the list
 /// (same normalized name, not checked off) adds up the quantities when
-/// [mergeAmounts] can, instead of adding a second line.
+/// [mergeAmounts] can, instead of adding a second line. Checked items are
+/// added as they are.
 class ShoppingRepository {
   ShoppingRepository(this._db);
 
@@ -98,13 +103,15 @@ class ShoppingRepository {
           if (name.isEmpty) continue;
           final key = normalizeIngredientName(name);
           final amount = (quantity: item.quantity, unit: item.unit);
-          final existing = await (_db.select(_db.shoppingItems)
-                ..where((i) =>
-                    i.listId.equals(listId) &
-                    i.normalizedName.equals(key) &
-                    i.isChecked.equals(false))
-                ..orderBy([(i) => OrderingTerm.asc(i.position)]))
-              .get();
+          final existing = item.isChecked
+              ? const <ShoppingItem>[]
+              : await (_db.select(_db.shoppingItems)
+                    ..where((i) =>
+                        i.listId.equals(listId) &
+                        i.normalizedName.equals(key) &
+                        i.isChecked.equals(false))
+                    ..orderBy([(i) => OrderingTerm.asc(i.position)]))
+                  .get();
           final merged = [
             for (final e in existing)
               if (mergeAmounts(
@@ -129,6 +136,7 @@ class ShoppingRepository {
                     quantity: Value(item.quantity),
                     unit: Value(item.unit?.code),
                     sourceRecipeId: Value(item.sourceRecipeId),
+                    isChecked: Value(item.isChecked),
                     position: await _nextPosition(listId),
                   ),
                 );

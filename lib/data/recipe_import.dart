@@ -263,7 +263,14 @@ class RecipeImporter {
       await _photos.delete(photos.values.expand((i) => i.photos));
       rethrow;
     }
-    if (wipe) await _settings.replaceAll(content.settings);
+    if (wipe) {
+      // An older backup must not bring the tutorial back.
+      final seen = _settings.getBool(tutorialSeenKey);
+      await _settings.replaceAll({
+        ...content.settings,
+        tutorialSeenKey: ?seen,
+      });
+    }
     await _recipes.deletePhotosIfUnused(oldPhotos);
     return ImportResult(ids.nonNulls.toList(), added: added, updated: updated);
   }
