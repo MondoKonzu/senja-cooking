@@ -62,4 +62,26 @@ void main() {
         (name: 'limes', quantity: 3.0, unit: null),
         reason: 'only whole words are units');
   });
+
+  test('parseShoppingEntry takes the amount before or after the name', () {
+    (String, double?, Unit?) parse(String text) {
+      final e = parseShoppingEntry(text);
+      return (e.name, e.quantity, e.unit);
+    }
+
+    expect(parse('flour 500 g'), ('flour', 500, Unit.g));
+    expect(parse('farina 500g'), ('farina', 500, Unit.g));
+    expect(parse('Farina 00 1 kg'), ('Farina 00', 1, Unit.kg));
+    expect(parse('uova 6'), ('uova', 6, null));
+    expect(parse('flour: 500 g'), ('flour', 500, Unit.g));
+    expect(parse('latte - 1,5 l'), ('latte', 1.5, Unit.l));
+    expect(parse('2 spicchi aglio'), ('aglio', 2, Unit.clove));
+    expect(parse('aglio 2 spicchi'), ('aglio', 2, Unit.clove));
+    expect(parse('3 cucchiai di zucchero'), ('zucchero', 3, Unit.tbsp));
+    expect(parse('basilico 1 mazzetto'), ('basilico', 1, Unit.bunch));
+    expect(parse('500 g'), ('', 500, Unit.g));
+    // Numbers that are part of the name stay there.
+    expect(parse('Farina 00'), ('Farina 00', null, null));
+    expect(parse('Pizza 4 stagioni'), ('Pizza 4 stagioni', null, null));
+  });
 }

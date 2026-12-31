@@ -1,4 +1,4 @@
-import 'ingredient_line.dart';
+import 'shopping.dart';
 import 'units.dart';
 
 /// One line of a shopping list in a Markdown file.
@@ -38,11 +38,11 @@ String shoppingListMarkdown(String name, List<ShoppingLine> items,
 
 /// Reads a shopping list from Markdown or plain text: task list items
 /// ("- [ ] …", "- [x] …", or a bare "[ ] …") and other list items ("- ",
-/// "* ", "+ ", "1. ") are items, each with an optional leading amount
-/// ([splitLeadingAmount]). The first heading before the items names the
-/// list; other lines (prose, other headings, rules) are skipped, so any
-/// text without a list is not a shopping list. Returns null when there are
-/// no items.
+/// "* ", "+ ", "1. ") are items, read like a typed entry
+/// ([parseShoppingEntry], amount before or after the name). The first
+/// heading before the items names the list; other lines (prose, other
+/// headings, rules) are skipped, so any text without a list is not a
+/// shopping list. Returns null when there are no items.
 ShoppingMarkdown? parseShoppingMarkdown(String text) {
   if (text.startsWith('\uFEFF')) text = text.substring(1);
   String? name;
@@ -61,14 +61,13 @@ ShoppingMarkdown? parseShoppingMarkdown(String text) {
     final content = m[3]!.trim();
     if (content.isEmpty) continue;
     final checked = m[1] != null || m[2] != null;
-    final amount = splitLeadingAmount(content);
-    final rest = amount.rest.trim();
-    items.add(rest.isEmpty
+    final entry = parseShoppingEntry(content);
+    items.add(entry.name.isEmpty
         ? (name: content, quantity: null, unit: null, checked: checked)
         : (
-            name: rest,
-            quantity: amount.quantity,
-            unit: amount.unit,
+            name: entry.name,
+            quantity: entry.quantity,
+            unit: entry.unit,
             checked: checked,
           ));
   }

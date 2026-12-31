@@ -678,7 +678,24 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get shoppingAddHint => 'Add an item, e.g. 500 g flour';
+  String get shoppingAddHint => 'Add an item, e.g. flour 500 g';
+
+  @override
+  String get shoppingAddItem => 'Add to list';
+
+  @override
+  String shoppingAddPreview(String name, String amount) {
+    return 'Adds $name · $amount';
+  }
+
+  @override
+  String shoppingAddPreviewName(String name) {
+    return 'Adds $name';
+  }
+
+  @override
+  String get shoppingAddNeedsName =>
+      'Add a name too, before or after the amount';
 
   @override
   String get shoppingInCart => 'In the cart';

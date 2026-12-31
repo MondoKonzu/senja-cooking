@@ -229,8 +229,21 @@ void main() {
     }
 
     await type('500 g flour');
-    await type('1 kg Flour');
-    await type('2 eggs');
+    // The amount can come after the name too; the field shows how it reads.
+    await tester.enterText(find.byType(TextField), 'Flour 1 kg');
+    await tester.pump();
+    expect(find.text('Adds Flour · 1 kg'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '1 kg');
+    await tester.pump();
+    expect(find.text('Add a name too, before or after the amount'),
+        findsOneWidget);
+    await type('Flour 1 kg');
+    // The + adds too.
+    await tester.enterText(find.byType(TextField), 'eggs 2');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Add to list'));
+    await tester.pumpAndSettle();
+    expect(find.text('eggs'), findsOneWidget);
     expect(find.text('flour'), findsOneWidget);
     expect(find.text('1.5 kg'), findsOneWidget);
 

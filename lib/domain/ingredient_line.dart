@@ -28,16 +28,11 @@ IngredientInput parseIngredientLine(String line) {
   var unit = leading.unit;
   text = leading.rest;
   if (quantity == null) {
-    if (_trailingQuantity.firstMatch(text) case final m?) {
-      // Italian sites often write "Spaghetti 320 g" or "Tuorli 6".
-      final word = m[3];
-      final alias = word == null ? null : _unitAliases[word.toLowerCase()];
-      final q = word == null || alias != null ? _parseQuantity(m[2]!) : null;
-      if (q != null) {
-        (quantity, unit) = _applyUnit(q, alias);
-        text = m[1]!.trim();
-      }
-    }
+    // Italian sites often write "Spaghetti 320 g" or "Tuorli 6".
+    final trailing = splitTrailingAmount(text);
+    quantity = trailing.quantity;
+    unit = trailing.unit;
+    text = trailing.rest;
   }
 
   // Without a quantity, "to taste" is what the app shows anyway.
@@ -88,6 +83,22 @@ IngredientInput parseIngredientLine(String line) {
       RegExp(r"^(of\b|di\b|d['’])\s*", caseSensitive: false), '');
   final (q, unit) = _applyUnit(quantity, alias);
   return (quantity: q, unit: unit, rest: rest);
+}
+
+/// Reads the amount at the end of [text], as in "Spaghetti 320 g",
+/// "farina 500g" or "Tuorli 6", like [splitLeadingAmount]. A last word
+/// that is not a unit means there is no amount ("Pizza 4 stagioni").
+({double? quantity, Unit? unit, String rest}) splitTrailingAmount(
+    String text) {
+  final m = _trailingQuantity.firstMatch(text);
+  final word = m?[3];
+  final alias = word == null ? null : _unitAliases[word.toLowerCase()];
+  final q = m == null || (word != null && alias == null)
+      ? null
+      : _parseQuantity(m[2]!);
+  if (q == null) return (quantity: null, unit: null, rest: text);
+  final (quantity, unit) = _applyUnit(q, alias);
+  return (quantity: quantity, unit: unit, rest: m![1]!.trim());
 }
 
 /// Converts [quantity] to the unit of [alias] (ounces to grams, rounded).

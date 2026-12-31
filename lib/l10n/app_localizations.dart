@@ -1124,8 +1124,32 @@ abstract class AppLocalizations {
   /// No description provided for @shoppingAddHint.
   ///
   /// In en, this message translates to:
-  /// **'Add an item, e.g. 500 g flour'**
+  /// **'Add an item, e.g. flour 500 g'**
   String get shoppingAddHint;
+
+  /// No description provided for @shoppingAddItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to list'**
+  String get shoppingAddItem;
+
+  /// No description provided for @shoppingAddPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds {name} · {amount}'**
+  String shoppingAddPreview(String name, String amount);
+
+  /// No description provided for @shoppingAddPreviewName.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds {name}'**
+  String shoppingAddPreviewName(String name);
+
+  /// No description provided for @shoppingAddNeedsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a name too, before or after the amount'**
+  String get shoppingAddNeedsName;
 
   /// No description provided for @shoppingInCart.
   ///

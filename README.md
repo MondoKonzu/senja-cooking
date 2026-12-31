@@ -76,7 +76,7 @@ Senja is a local-first mobile app (Flutter) to store, organize, search and share
 
 ### 9. Shopping list (shareable)
 - An in-app list of ingredients to buy.
-- Add items from a recipe (all or selected ingredients, optionally scaled to servings), from the "missing ingredients" of a search, or manually.
+- Add items from a recipe (all or selected ingredients, optionally scaled to servings), from the "missing ingredients" of a search, or manually. A typed item takes its amount before or after the name ("500 g flour", "flour 500 g", "aglio 2 spicchi"), and the field shows how it reads before adding.
 - Check items off, edit, delete, and clear checked items.
 - Identical ingredients (same normalized name) are merged: quantities are summed and compatible units converted (g/kg, ml/cl/dl/l); plain counts merge with counts; other units (spoons, pinch) merge only with the same unit. Items without a quantity merge with any entry of the same name.
 - Share the list through the system share sheet as text or as a Markdown file (`.md`), both a Markdown task list (`- [ ] 500 g flour`, checked items as `- [x]`).

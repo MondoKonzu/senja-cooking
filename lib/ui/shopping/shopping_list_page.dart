@@ -308,7 +308,9 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
   }
 }
 
-/// Adds what is typed, reading a leading amount ("500 g flour").
+/// Adds what is typed, reading an amount before or after the name ("500 g
+/// flour", "flour 500 g", [parseShoppingEntry]), and shows below the field
+/// how it is read.
 class _AddItemField extends ConsumerStatefulWidget {
   const _AddItemField({required this.listId});
 
@@ -319,7 +321,8 @@ class _AddItemField extends ConsumerStatefulWidget {
 }
 
 class _AddItemFieldState extends ConsumerState<_AddItemField> {
-  final _controller = TextEditingController();
+  late final _controller = TextEditingController()
+    ..addListener(() => setState(() {}));
   final _focus = FocusNode();
 
   @override
@@ -343,6 +346,17 @@ class _AddItemFieldState extends ConsumerState<_AddItemField> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final text = _controller.text.trim();
+    final entry = parseShoppingEntry(text);
+    final quantity = entry.quantity;
+    final preview = text.isEmpty
+        ? null
+        : entry.name.isEmpty
+            ? l10n.shoppingAddNeedsName
+            : quantity == null
+                ? l10n.shoppingAddPreviewName(entry.name)
+                : l10n.shoppingAddPreview(
+                    entry.name, formatAmount(context, quantity, entry.unit));
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: TextField(
@@ -350,7 +364,14 @@ class _AddItemFieldState extends ConsumerState<_AddItemField> {
         focusNode: _focus,
         decoration: InputDecoration(
           hintText: l10n.shoppingAddHint,
-          prefixIcon: const Icon(Icons.add),
+          prefixIcon: IconButton(
+            tooltip: l10n.shoppingAddItem,
+            icon: const Icon(Icons.add),
+            onPressed: entry.name.isEmpty
+                ? null
+                : () => _submit(_controller.text),
+          ),
+          helperText: preview,
         ),
         textCapitalization: TextCapitalization.sentences,
         textInputAction: TextInputAction.done,
