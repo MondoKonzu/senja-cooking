@@ -101,6 +101,9 @@ Senja is a local-first mobile app (Flutter) to store, organize, search and share
 ### 12. Settings
 - Hemisphere (for seasonal suggestions), language (system, Italian, English), library export and import.
 
+### 13. Tutorial
+- A few welcome pages (what each tab does, sharing and backup) open on the first launch, can be skipped, and are always available from Settings → Guide.
+
 ## Non-goals
 
 - User accounts, cloud sync or backup service

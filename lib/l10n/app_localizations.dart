@@ -1726,6 +1726,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No recipes in this file'**
   String get noRecipesInFile;
+
+  /// No description provided for @tutorialSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get tutorialSkip;
+
+  /// No description provided for @tutorialNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get tutorialNext;
+
+  /// No description provided for @tutorialStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get tutorialStart;
+
+  /// No description provided for @tutorialGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Guide'**
+  String get tutorialGuide;
+
+  /// No description provided for @tutorialGuideHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How Senja works'**
+  String get tutorialGuideHint;
+
+  /// No description provided for @tutorialWelcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Senja'**
+  String get tutorialWelcomeTitle;
+
+  /// No description provided for @tutorialWelcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your recipes, on your phone. No account and no internet: everything stays here.'**
+  String get tutorialWelcomeBody;
+
+  /// No description provided for @tutorialRecipesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Write and collect recipes'**
+  String get tutorialRecipesTitle;
+
+  /// No description provided for @tutorialRecipesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap + to write one: it saves by itself and stays a draft until you publish it. From Import you can also bring one in from a link, a file or a QR code.'**
+  String get tutorialRecipesBody;
+
+  /// No description provided for @tutorialHomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find them again'**
+  String get tutorialHomeTitle;
+
+  /// No description provided for @tutorialHomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by title, ingredient or tag, and filter by season and time. Collections group recipes like playlists, in the order you like.'**
+  String get tutorialHomeBody;
+
+  /// No description provided for @tutorialCookTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What can I cook?'**
+  String get tutorialCookTitle;
+
+  /// No description provided for @tutorialCookBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick what you have at home and see which recipes you can make, and what is missing.'**
+  String get tutorialCookBody;
+
+  /// No description provided for @tutorialShoppingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping lists'**
+  String get tutorialShoppingTitle;
+
+  /// No description provided for @tutorialShoppingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a recipe\'s ingredients to one of your lists, scaled to the servings; the same items add up. Tick them off as you shop.'**
+  String get tutorialShoppingBody;
+
+  /// No description provided for @tutorialShareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share and back up'**
+  String get tutorialShareTitle;
+
+  /// No description provided for @tutorialShareBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Share recipes and lists as a file or a QR code. Settings → Backup saves the whole library in one file.'**
+  String get tutorialShareBody;
 }
 
 class _AppLocalizationsDelegate

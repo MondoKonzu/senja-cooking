@@ -1089,4 +1089,61 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noRecipesInFile => 'No recipes in this file';
+
+  @override
+  String get tutorialSkip => 'Skip';
+
+  @override
+  String get tutorialNext => 'Next';
+
+  @override
+  String get tutorialStart => 'Start';
+
+  @override
+  String get tutorialGuide => 'Guide';
+
+  @override
+  String get tutorialGuideHint => 'How Senja works';
+
+  @override
+  String get tutorialWelcomeTitle => 'Welcome to Senja';
+
+  @override
+  String get tutorialWelcomeBody =>
+      'Your recipes, on your phone. No account and no internet: everything stays here.';
+
+  @override
+  String get tutorialRecipesTitle => 'Write and collect recipes';
+
+  @override
+  String get tutorialRecipesBody =>
+      'Tap + to write one: it saves by itself and stays a draft until you publish it. From Import you can also bring one in from a link, a file or a QR code.';
+
+  @override
+  String get tutorialHomeTitle => 'Find them again';
+
+  @override
+  String get tutorialHomeBody =>
+      'Search by title, ingredient or tag, and filter by season and time. Collections group recipes like playlists, in the order you like.';
+
+  @override
+  String get tutorialCookTitle => 'What can I cook?';
+
+  @override
+  String get tutorialCookBody =>
+      'Tick what you have at home and see which recipes you can make, and what is missing.';
+
+  @override
+  String get tutorialShoppingTitle => 'Shopping lists';
+
+  @override
+  String get tutorialShoppingBody =>
+      'Add a recipe\'s ingredients to one of your lists, scaled to the servings; the same items add up. Tick them off as you shop.';
+
+  @override
+  String get tutorialShareTitle => 'Share and back up';
+
+  @override
+  String get tutorialShareBody =>
+      'Share recipes and lists as a file or a QR code. Settings → Backup saves the whole library in one file.';
 }

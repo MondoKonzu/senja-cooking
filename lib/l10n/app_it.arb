@@ -271,5 +271,22 @@
   "importReplaceLibraryHint": "Tutto il contenuto dell'app viene sostituito dal backup, impostazioni comprese",
   "importedSuffix": "importata",
   "importSummary": "Importate: {added} nuove, {updated} aggiornate, {unchanged} invariate",
-  "noRecipesInFile": "Nessuna ricetta in questo file"
+  "noRecipesInFile": "Nessuna ricetta in questo file",
+  "tutorialSkip": "Salta",
+  "tutorialNext": "Avanti",
+  "tutorialStart": "Inizia",
+  "tutorialGuide": "Guida",
+  "tutorialGuideHint": "Come funziona Senja",
+  "tutorialWelcomeTitle": "Benvenuto in Senja",
+  "tutorialWelcomeBody": "Le tue ricette, sul telefono. Niente account e niente internet: tutto resta qui.",
+  "tutorialRecipesTitle": "Scrivi e raccogli ricette",
+  "tutorialRecipesBody": "Tocca + per scriverne una: si salva da sola e resta una bozza finché non la pubblichi. Da Importa puoi anche aggiungerne una da un link, un file o un QR code.",
+  "tutorialHomeTitle": "Ritrovale",
+  "tutorialHomeBody": "Cerca per titolo, ingrediente o tag e filtra per stagione e tempo. Le raccolte raggruppano le ricette come playlist, nell'ordine che vuoi.",
+  "tutorialCookTitle": "Cosa posso cucinare?",
+  "tutorialCookBody": "Spunta quello che hai in casa e scopri quali ricette puoi preparare, e cosa manca.",
+  "tutorialShoppingTitle": "Liste della spesa",
+  "tutorialShoppingBody": "Aggiungi gli ingredienti di una ricetta a una delle tue liste, in base alle porzioni; le stesse voci si sommano. Spuntale mentre fai la spesa.",
+  "tutorialShareTitle": "Condividi e fai il backup",
+  "tutorialShareBody": "Condividi ricette e liste come file o QR code. Impostazioni → Backup salva tutta la libreria in un solo file."
 }

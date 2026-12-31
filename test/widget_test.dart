@@ -66,7 +66,13 @@ void main() {
   /// Files "opened with" the app.
   late StreamController<Uint8List> incoming;
 
-  Future<void> pumpApp(WidgetTester tester) async {
+  /// The app's settings; [pumpApp] starts with the tutorial already seen
+  /// unless [freshInstall].
+  late SettingsStorage settings;
+
+  Future<void> pumpApp(WidgetTester tester, {bool freshInstall = false}) async {
+    settings =
+        SettingsStorage(null, {if (!freshInstall) tutorialSeenKey: true});
     sharedFiles = {};
     incoming = StreamController();
     addTearDown(incoming.close);
@@ -77,6 +83,7 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         databaseProvider.overrideWithValue(db),
+        settingsStorageProvider.overrideWithValue(settings),
         photoStorageProvider.overrideWithValue(PhotoStorage(tmp)),
         shareFileProvider.overrideWithValue((bytes,
                 {required fileName, required mimeType, subject, origin}) async =>
@@ -110,6 +117,36 @@ void main() {
   testWidgets('shows the tabs', (tester) async {
     await pumpApp(tester);
     expect(find.byType(NavigationDestination), findsNWidgets(4));
+  });
+
+  testWidgets('the tutorial opens on the first launch and from settings',
+      (tester) async {
+    await pumpApp(tester, freshInstall: true);
+    expect(find.text('Welcome to Senja'), findsOneWidget);
+    expect(settings.getBool(tutorialSeenKey), isTrue);
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Share and back up'), findsOneWidget);
+    expect(find.text('Skip').hitTestable(), findsNothing);
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationDestination), findsNWidgets(4));
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Guide'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome to Senja'), findsOneWidget);
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+    expect(find.text('Guide'), findsOneWidget, reason: 'back in settings');
+  });
+
+  testWidgets('the tutorial is not shown again once seen', (tester) async {
+    await pumpApp(tester);
+    expect(find.text('Welcome to Senja'), findsNothing);
   });
 
   testWidgets('what can I cook ranks recipes by ingredients',

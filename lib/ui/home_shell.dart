@@ -16,6 +16,7 @@ import 'recipes/recipe_editor_page.dart';
 import 'recipes/recipe_list.dart';
 import 'settings/settings_page.dart';
 import 'shopping/shopping_lists_page.dart';
+import 'tutorial_page.dart';
 
 /// Top-level scaffold with bottom navigation. Each tab keeps its state
 /// while switching thanks to the [IndexedStack].
@@ -37,6 +38,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   void initState() {
     super.initState();
     _incoming = ref.read(incomingFilesProvider).listen(_open);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showTutorialIfNew(context, ref);
+    });
   }
 
   @override

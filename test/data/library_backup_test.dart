@@ -106,6 +106,7 @@ void main() {
       const RecipeInput(title: 'Old stuff'),
     );
     await fresh.settings.setString('themeMode', 'dark');
+    await fresh.settings.setBool(tutorialSeenKey, true);
     await fresh.importer.run(RecipeFile.decode(bytes), ImportMode.replace);
 
     final db = fresh.db;
@@ -161,5 +162,7 @@ void main() {
 
     expect(fresh.settings.getString('hemisphere'), 'south');
     expect(fresh.settings.getString('themeMode'), isNull);
+    expect(fresh.settings.getBool(tutorialSeenKey), isTrue,
+        reason: 'an older backup does not bring the tutorial back');
   });
 }

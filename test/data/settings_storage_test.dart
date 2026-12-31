@@ -23,6 +23,16 @@ void main() {
     expect((await SettingsStorage.load(file)).getString('themeMode'), 'dark');
   });
 
+  test('bools survive reopening', () async {
+    final settings = await SettingsStorage.load(file);
+    expect(settings.getBool(tutorialSeenKey), isNull);
+    await settings.setBool(tutorialSeenKey, true);
+    await settings.setString('themeMode', 'dark');
+    expect(settings.getBool('themeMode'), isNull, reason: 'not a bool');
+
+    expect((await SettingsStorage.load(file)).getBool(tutorialSeenKey), isTrue);
+  });
+
   test('a broken file falls back to defaults', () async {
     file.writeAsStringSync('{not json');
     final settings = await SettingsStorage.load(file);

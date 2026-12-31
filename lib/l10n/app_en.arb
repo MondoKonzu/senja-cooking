@@ -315,5 +315,22 @@
   "importedSuffix": "imported",
   "importSummary": "Imported: {added} new, {updated} updated, {unchanged} unchanged",
   "@importSummary": {"placeholders": {"added": {"type": "int"}, "updated": {"type": "int"}, "unchanged": {"type": "int"}}},
-  "noRecipesInFile": "No recipes in this file"
+  "noRecipesInFile": "No recipes in this file",
+  "tutorialSkip": "Skip",
+  "tutorialNext": "Next",
+  "tutorialStart": "Start",
+  "tutorialGuide": "Guide",
+  "tutorialGuideHint": "How Senja works",
+  "tutorialWelcomeTitle": "Welcome to Senja",
+  "tutorialWelcomeBody": "Your recipes, on your phone. No account and no internet: everything stays here.",
+  "tutorialRecipesTitle": "Write and collect recipes",
+  "tutorialRecipesBody": "Tap + to write one: it saves by itself and stays a draft until you publish it. From Import you can also bring one in from a link, a file or a QR code.",
+  "tutorialHomeTitle": "Find them again",
+  "tutorialHomeBody": "Search by title, ingredient or tag, and filter by season and time. Collections group recipes like playlists, in the order you like.",
+  "tutorialCookTitle": "What can I cook?",
+  "tutorialCookBody": "Tick what you have at home and see which recipes you can make, and what is missing.",
+  "tutorialShoppingTitle": "Shopping lists",
+  "tutorialShoppingBody": "Add a recipe's ingredients to one of your lists, scaled to the servings; the same items add up. Tick them off as you shop.",
+  "tutorialShareTitle": "Share and back up",
+  "tutorialShareBody": "Share recipes and lists as a file or a QR code. Settings → Backup saves the whole library in one file."
 }

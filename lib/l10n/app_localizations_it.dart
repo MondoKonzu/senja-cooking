@@ -1096,4 +1096,61 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get noRecipesInFile => 'Nessuna ricetta in questo file';
+
+  @override
+  String get tutorialSkip => 'Salta';
+
+  @override
+  String get tutorialNext => 'Avanti';
+
+  @override
+  String get tutorialStart => 'Inizia';
+
+  @override
+  String get tutorialGuide => 'Guida';
+
+  @override
+  String get tutorialGuideHint => 'Come funziona Senja';
+
+  @override
+  String get tutorialWelcomeTitle => 'Benvenuto in Senja';
+
+  @override
+  String get tutorialWelcomeBody =>
+      'Le tue ricette, sul telefono. Niente account e niente internet: tutto resta qui.';
+
+  @override
+  String get tutorialRecipesTitle => 'Scrivi e raccogli ricette';
+
+  @override
+  String get tutorialRecipesBody =>
+      'Tocca + per scriverne una: si salva da sola e resta una bozza finché non la pubblichi. Da Importa puoi anche aggiungerne una da un link, un file o un QR code.';
+
+  @override
+  String get tutorialHomeTitle => 'Ritrovale';
+
+  @override
+  String get tutorialHomeBody =>
+      'Cerca per titolo, ingrediente o tag e filtra per stagione e tempo. Le raccolte raggruppano le ricette come playlist, nell\'ordine che vuoi.';
+
+  @override
+  String get tutorialCookTitle => 'Cosa posso cucinare?';
+
+  @override
+  String get tutorialCookBody =>
+      'Spunta quello che hai in casa e scopri quali ricette puoi preparare, e cosa manca.';
+
+  @override
+  String get tutorialShoppingTitle => 'Liste della spesa';
+
+  @override
+  String get tutorialShoppingBody =>
+      'Aggiungi gli ingredienti di una ricetta a una delle tue liste, in base alle porzioni; le stesse voci si sommano. Spuntale mentre fai la spesa.';
+
+  @override
+  String get tutorialShareTitle => 'Condividi e fai il backup';
+
+  @override
+  String get tutorialShareBody =>
+      'Condividi ricette e liste come file o QR code. Impostazioni → Backup salva tutta la libreria in un solo file.';
 }
