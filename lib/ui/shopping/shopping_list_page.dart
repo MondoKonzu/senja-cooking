@@ -17,10 +17,9 @@ import '../format.dart';
 import '../name_dialog.dart';
 import '../qr.dart';
 import '../recipes/share_recipes.dart';
+import '../share_sheet.dart';
 
 enum _ListAction { rename, clearChecked, delete }
-
-enum _ShareAs { text, markdown, qr }
 
 /// One shopping list: type to add ("500 g flour"), tap to check off, swipe
 /// to delete. Checked items move to the bottom until cleared.
@@ -215,38 +214,16 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
     }
   }
 
-  /// The whole list as a Markdown task list ([shoppingListMarkdown]), as
-  /// text or as a .md file that the app can import again.
+  /// The whole list as a Markdown task list ([shoppingListMarkdown]), as a
+  /// .md file or a QR code ([pickShareWay]), both imported again by Senja.
   Future<void> _share(BuildContext context, ShoppingList list,
       List<ShoppingItem> items) async {
     final l10n = AppLocalizations.of(context);
-    final as = await showModalBottomSheet<_ShareAs>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(
-            title: Text(l10n.share,
-                style: Theme.of(context).textTheme.titleMedium),
-            subtitle: Text(list.name),
-          ),
-          for (final (format, icon, title, hint) in [
-            (_ShareAs.text, Icons.notes, l10n.shareAsText,
-                l10n.shareAsTextHint),
-            (_ShareAs.markdown, Icons.description_outlined,
-                l10n.shareAsMarkdown, l10n.shareAsMarkdownHint),
-            (_ShareAs.qr, Icons.qr_code_2, l10n.shareAsQr,
-                l10n.shareAsQrHint),
-          ])
-            ListTile(
-              leading: Icon(icon),
-              title: Text(title),
-              subtitle: Text(hint),
-              onTap: () => Navigator.of(context).pop(format),
-            ),
-        ]),
-      ),
-    );
-    if (as == null || !context.mounted) return;
+    final way = await pickShareWay(context,
+        title: l10n.share,
+        subtitle: list.name,
+        fileHint: l10n.shareAsFileListHint);
+    if (way == null || !context.mounted) return;
     final box = context.findRenderObject() as RenderBox?;
     final origin =
         box == null ? null : box.localToGlobal(Offset.zero) & box.size;
@@ -268,26 +245,18 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
         mimeType: 'text/markdown',
         subject: list.name,
         origin: origin);
-    switch (as) {
-      case _ShareAs.text:
-        await ref.read(shareTextProvider)(text,
-            subject: list.name, origin: origin);
-      case _ShareAs.markdown:
-        await shareFile();
-      case _ShareAs.qr:
-        final payload = shoppingQrPayload(text);
-        if (utf8.encode(payload).length <= qrMaxAnimatedBytes) {
-          await showQrCode(context, list.name,
-              text: payload, hint: l10n.shoppingQrHint);
-          return;
-        }
-        ScaffoldMessenger.of(context)
-          ..clearSnackBars()
-          ..showSnackBar(SnackBar(
-            content: Text(l10n.qrTooLarge),
-            action: SnackBarAction(label: l10n.shareFile, onPressed: shareFile),
-          ));
+    if (way == ShareWay.file) return shareFile();
+    final payload = shoppingQrPayload(text);
+    if (utf8.encode(payload).length <= qrMaxAnimatedBytes) {
+      return showQrCode(context, list.name,
+          text: payload, hint: l10n.shoppingQrHint);
     }
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(
+        content: Text(l10n.qrTooLarge),
+        action: SnackBarAction(label: l10n.shareFile, onPressed: shareFile),
+      ));
   }
 
   Future<void> _rename(ShoppingList list) {

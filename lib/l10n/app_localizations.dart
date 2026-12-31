@@ -1229,18 +1229,6 @@ abstract class AppLocalizations {
   /// **'Share'**
   String get share;
 
-  /// No description provided for @shareAsMarkdown.
-  ///
-  /// In en, this message translates to:
-  /// **'As Markdown file'**
-  String get shareAsMarkdown;
-
-  /// No description provided for @shareAsMarkdownHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Opens in any notes app and can be imported into this app'**
-  String get shareAsMarkdownHint;
-
   /// No description provided for @shareAsQr.
   ///
   /// In en, this message translates to:
@@ -1250,7 +1238,7 @@ abstract class AppLocalizations {
   /// No description provided for @shareAsQrHint.
   ///
   /// In en, this message translates to:
-  /// **'To scan with Senja on another phone'**
+  /// **'For a phone with Senja right here'**
   String get shareAsQrHint;
 
   /// No description provided for @qrTooLarge.
@@ -1343,29 +1331,23 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Share recipe} other{Share {count} recipes}}'**
   String shareRecipes(int count);
 
-  /// No description provided for @shareAsText.
+  /// No description provided for @shareAsFileRecipesHint.
   ///
   /// In en, this message translates to:
-  /// **'As text'**
-  String get shareAsText;
+  /// **'For any phone with Senja, original photos included'**
+  String get shareAsFileRecipesHint;
 
-  /// No description provided for @shareAsTextHint.
+  /// No description provided for @shareAsFileListHint.
   ///
   /// In en, this message translates to:
-  /// **'Readable in any messaging app'**
-  String get shareAsTextHint;
+  /// **'For any phone with Senja; it also opens in notes apps'**
+  String get shareAsFileListHint;
 
   /// No description provided for @shareAsFile.
   ///
   /// In en, this message translates to:
-  /// **'As recipe file'**
+  /// **'As file'**
   String get shareAsFile;
-
-  /// No description provided for @shareAsFileHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Can be imported into this app, photos included'**
-  String get shareAsFileHint;
 
   /// No description provided for @importFailed.
   ///
@@ -1481,16 +1463,16 @@ abstract class AppLocalizations {
   /// **'Italiano'**
   String get languageItalian;
 
-  /// No description provided for @library.
+  /// No description provided for @backupSection.
   ///
   /// In en, this message translates to:
-  /// **'Library'**
-  String get library;
+  /// **'Backup'**
+  String get backupSection;
 
   /// No description provided for @exportLibrary.
   ///
   /// In en, this message translates to:
-  /// **'Export library'**
+  /// **'Back up library'**
   String get exportLibrary;
 
   /// No description provided for @exportLibraryHint.
@@ -1502,13 +1484,13 @@ abstract class AppLocalizations {
   /// No description provided for @importLibrary.
   ///
   /// In en, this message translates to:
-  /// **'Import'**
+  /// **'Restore a backup'**
   String get importLibrary;
 
   /// No description provided for @importLibraryHint.
   ///
   /// In en, this message translates to:
-  /// **'A library backup or a recipe file, e.g. on a new phone'**
+  /// **'From a .snjbackup file, e.g. on a new phone'**
   String get importLibraryHint;
 
   /// No description provided for @importLibraryTitle.
@@ -1562,14 +1544,8 @@ abstract class AppLocalizations {
   /// No description provided for @importFromFile.
   ///
   /// In en, this message translates to:
-  /// **'From a recipe file'**
+  /// **'From a file'**
   String get importFromFile;
-
-  /// No description provided for @importShoppingList.
-  ///
-  /// In en, this message translates to:
-  /// **'Import a list'**
-  String get importShoppingList;
 
   /// No description provided for @scanQr.
   ///
@@ -1588,12 +1564,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This QR code holds no recipe or shopping list'**
   String get scanQrUnknown;
-
-  /// No description provided for @importListFromFile.
-  ///
-  /// In en, this message translates to:
-  /// **'From a file'**
-  String get importListFromFile;
 
   /// No description provided for @linkDialogTitle.
   ///
@@ -1762,18 +1732,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No recipes in this file'**
   String get noRecipesInFile;
-
-  /// No description provided for @shareCollections.
-  ///
-  /// In en, this message translates to:
-  /// **'Share collections'**
-  String get shareCollections;
-
-  /// No description provided for @shareCollectionsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Several collections in one file'**
-  String get shareCollectionsHint;
 }
 
 class _AppLocalizationsDelegate

@@ -751,17 +751,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get share => 'Condividi';
 
   @override
-  String get shareAsMarkdown => 'Come file Markdown';
-
-  @override
-  String get shareAsMarkdownHint =>
-      'Si apre in qualsiasi app di note e si può importare in questa app';
-
-  @override
   String get shareAsQr => 'Come QR code';
 
   @override
-  String get shareAsQrHint => 'Da inquadrare con Senja su un altro telefono';
+  String get shareAsQrHint => 'Per un telefono con Senja qui vicino';
 
   @override
   String get qrTooLarge => 'Troppo grande per un QR code';
@@ -841,16 +834,15 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get shareAsText => 'Come testo';
+  String get shareAsFileRecipesHint =>
+      'Per qualsiasi telefono con Senja, foto originali incluse';
 
   @override
-  String get shareAsTextHint => 'Leggibile in qualsiasi app di messaggi';
+  String get shareAsFileListHint =>
+      'Per qualsiasi telefono con Senja; si apre anche nelle app di note';
 
   @override
-  String get shareAsFile => 'Come file ricetta';
-
-  @override
-  String get shareAsFileHint => 'Si può importare in questa app, foto incluse';
+  String get shareAsFile => 'Come file';
 
   @override
   String get importFailed => 'Impossibile leggere questo file';
@@ -913,21 +905,21 @@ class AppLocalizationsIt extends AppLocalizations {
   String get languageItalian => 'Italiano';
 
   @override
-  String get library => 'Libreria';
+  String get backupSection => 'Backup';
 
   @override
-  String get exportLibrary => 'Esporta libreria';
+  String get exportLibrary => 'Fai il backup della libreria';
 
   @override
   String get exportLibraryHint =>
       'Tutte le ricette, foto, liste e impostazioni in un file';
 
   @override
-  String get importLibrary => 'Importa';
+  String get importLibrary => 'Ripristina un backup';
 
   @override
   String get importLibraryHint =>
-      'Un backup della libreria o un file di ricette, ad esempio su un nuovo telefono';
+      'Da un file .snjbackup, ad esempio su un nuovo telefono';
 
   @override
   String get importLibraryTitle => 'Sostituire la libreria?';
@@ -957,10 +949,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get importFromLink => 'Da un link';
 
   @override
-  String get importFromFile => 'Da un file ricetta';
-
-  @override
-  String get importShoppingList => 'Importa una lista';
+  String get importFromFile => 'Da un file';
 
   @override
   String get scanQr => 'Scansiona QR code';
@@ -972,9 +961,6 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get scanQrUnknown =>
       'Questo QR code non contiene una ricetta né una lista della spesa';
-
-  @override
-  String get importListFromFile => 'Da un file';
 
   @override
   String get linkDialogTitle => 'Importa da link';
@@ -1115,10 +1101,4 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get noRecipesInFile => 'Nessuna ricetta in questo file';
-
-  @override
-  String get shareCollections => 'Condividi raccolte';
-
-  @override
-  String get shareCollectionsHint => 'Più raccolte in un solo file';
 }

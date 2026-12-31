@@ -4,22 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/label_repository.dart';
 import '../../data/providers.dart';
 import '../../data/recipe_file.dart';
-import '../../data/recipe_repository.dart';
 import '../../domain/qr_frames.dart';
-import '../../domain/units.dart';
 import '../../l10n/app_localizations.dart';
-import '../format.dart';
 import '../qr.dart';
+import '../share_sheet.dart';
 
-enum _ShareFormat { text, file, qr }
-
-const _recipeTextSeparator = '\n\n---\n\n';
-const _pickerSheetMaxHeightFactor = 0.8;
-
-/// Asks how to share the published recipes among [ids] (readable text, a
+/// Asks how to share the published recipes among [ids] ([pickShareWay]: a
 /// recipe file with their photos, or a QR code, animated when large, with
-/// reduced covers if wanted) and opens the share sheet or shows the code. Drafts are never shared. [name] (a tag or collection) names the
-/// file when there are several recipes. The recipe file also carries the
+/// reduced covers if wanted) and opens the share sheet or shows the code.
+/// Drafts are never shared. [name] (a tag or collection) names the file
+/// when there are several recipes. The recipe file also carries the
 /// collections in [collectionIds] (name, order and sort mode), so they are
 /// recreated on import; their recipes should be among [ids].
 Future<void> shareRecipes(BuildContext context, WidgetRef ref, List<int> ids,
@@ -39,40 +33,13 @@ Future<void> shareRecipes(BuildContext context, WidgetRef ref, List<int> ids,
       ..showSnackBar(SnackBar(content: Text(l10n.nothingToShare)));
     return;
   }
-  final format = await showModalBottomSheet<_ShareFormat>(
-    context: context,
-    builder: (context) => SafeArea(
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        ListTile(
-          title: Text(l10n.shareRecipes(recipes.length),
-              style: Theme.of(context).textTheme.titleMedium),
-          subtitle: name == null ? null : Text(name),
-        ),
-        for (final (format, icon, title, hint) in [
-          (_ShareFormat.text, Icons.notes, l10n.shareAsText,
-              l10n.shareAsTextHint),
-          (_ShareFormat.file, Icons.description_outlined, l10n.shareAsFile,
-              l10n.shareAsFileHint),
-          (_ShareFormat.qr, Icons.qr_code_2, l10n.shareAsQr,
-              l10n.shareAsQrHint),
-        ])
-          ListTile(
-            leading: Icon(icon),
-            title: Text(title),
-            subtitle: Text(hint),
-            onTap: () => Navigator.of(context).pop(format),
-          ),
-      ]),
-    ),
-  );
-  if (format == null || !context.mounted) return;
+  final way = await pickShareWay(context,
+      title: l10n.shareRecipes(recipes.length),
+      subtitle: name,
+      fileHint: l10n.shareAsFileRecipesHint);
+  if (way == null || !context.mounted) return;
 
   final subject = recipes.length == 1 ? recipes.single.recipe.title : name;
-  if (format == _ShareFormat.text) {
-    final text = [for (final d in recipes) recipeText(context, d)]
-        .join(_recipeTextSeparator);
-    return ref.read(shareTextProvider)(text, subject: subject, origin: origin);
-  }
   Future<void> shareFile() async {
     final bytes = await ref.read(recipeFilesProvider).export(
         [for (final d in recipes) d.recipe.id],
@@ -87,7 +54,7 @@ Future<void> shareRecipes(BuildContext context, WidgetRef ref, List<int> ids,
     );
   }
 
-  if (format == _ShareFormat.file) return shareFile();
+  if (way == ShareWay.file) return shareFile();
   final files = ref.read(recipeFilesProvider);
   final shown = [for (final d in recipes) d.recipe.id];
   final bytes = await files.export(shown,
@@ -145,66 +112,6 @@ Future<void> shareCollections(
       name: name ?? names.join(', '), collectionIds: ids);
 }
 
-/// Lets the user tick several collections, then shares them.
-Future<void> pickAndShareCollections(BuildContext context, WidgetRef ref,
-    List<Label> collections) async {
-  final l10n = AppLocalizations.of(context);
-  final picked = await showModalBottomSheet<List<int>>(
-    context: context,
-    isScrollControlled: true,
-    builder: (context) {
-      final selected = <int>{};
-      return StatefulBuilder(
-        builder: (context, setState) => SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height *
-                    _pickerSheetMaxHeightFactor),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              ListTile(
-                title: Text(l10n.shareCollections,
-                    style: Theme.of(context).textTheme.titleMedium),
-              ),
-              Flexible(
-                child: ListView(shrinkWrap: true, children: [
-                  for (final c in collections)
-                    CheckboxListTile(
-                      value: selected.contains(c.id),
-                      enabled: c.recipeCount > 0,
-                      title: Text(c.name),
-                      subtitle: Text(l10n.recipeCount(c.recipeCount)),
-                      onChanged: (on) => setState(() => on!
-                          ? selected.add(c.id)
-                          : selected.remove(c.id)),
-                    ),
-                ]),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: FilledButton.icon(
-                    icon: const Icon(Icons.share_outlined),
-                    label: Text(l10n.share),
-                    onPressed: selected.isEmpty
-                        ? null
-                        : () => Navigator.of(context).pop([
-                              for (final c in collections)
-                                if (selected.contains(c.id)) c.id,
-                            ]),
-                  ),
-                ),
-              ),
-            ]),
-          ),
-        ),
-      );
-    },
-  );
-  if (picked == null || !context.mounted) return;
-  await shareCollections(context, ref, picked);
-}
-
 /// "Pasta e fagioli" -> "pasta-e-fagioli", or [fallback] when nothing is
 /// left.
 String fileNameFor(String title, {String fallback = 'recipe'}) {
@@ -213,47 +120,4 @@ String fileNameFor(String title, {String fallback = 'recipe'}) {
       .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), '-')
       .replaceAll(RegExp(r'^-+|-+$'), '');
   return name.isEmpty ? fallback : name;
-}
-
-/// The recipe as plain text for messaging apps, as written (not scaled).
-String recipeText(BuildContext context, RecipeDetails d) {
-  final l10n = AppLocalizations.of(context);
-  final r = d.recipe;
-  final total = d.totalMinutes;
-  final facts = [
-    if (r.servings != null) l10n.servingsCount(r.servings!),
-    if (r.prepMinutes != null) '${l10n.prep}: ${l10n.minutes(r.prepMinutes!)}',
-    if (r.cookMinutes != null) '${l10n.cook}: ${l10n.minutes(r.cookMinutes!)}',
-    if (total != null) '${l10n.total}: ${l10n.minutes(total)}',
-  ];
-  String ingredient(String name, double? quantity, String? unit, String? note) {
-    final named = note == null ? name : '$name, $note';
-    return quantity == null
-        ? '$named (${l10n.toTaste})'
-        : '${formatAmount(context, quantity, Unit.fromCode(unit))} $named';
-  }
-
-  return [
-    r.title,
-    if (r.description != null) ...['', r.description!],
-    if (facts.isNotEmpty) ...['', facts.join(' · ')],
-    if (d.ingredients.isNotEmpty) ...[
-      '',
-      l10n.ingredients,
-      for (final i in d.ingredients)
-        '- ${ingredient(i.name, i.quantity, i.unit, i.note)}',
-    ],
-    if (d.tools.isNotEmpty) ...[
-      '',
-      l10n.tools,
-      for (final t in d.tools) '- ${t.name}',
-    ],
-    if (d.steps.isNotEmpty) ...[
-      '',
-      l10n.steps,
-      for (final (n, s) in d.steps.indexed) '${n + 1}. ${s.body}',
-    ],
-    if (r.notes != null) ...['', l10n.fieldNotes, r.notes!],
-    if (r.source != null) ...['', '${l10n.source}: ${r.source}'],
-  ].join('\n');
 }

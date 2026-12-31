@@ -343,18 +343,6 @@ final appVersionProvider = FutureProvider<String>((ref) async {
   return '${info.version} (${info.buildNumber})';
 });
 
-/// Shares plain text through the system share sheet. [origin] anchors the
-/// sheet on iPad. Tests override this, since there is no platform.
-typedef ShareText =
-    Future<void> Function(String text, {String? subject, Rect? origin});
-
-final shareTextProvider = Provider<ShareText>(
-  (ref) =>
-      (text, {subject, origin}) => SharePlus.instance.share(
-        ShareParams(text: text, subject: subject, sharePositionOrigin: origin),
-      ),
-);
-
 /// Shares one file through the system share sheet. Tests override this.
 typedef ShareFile =
     Future<void> Function(
