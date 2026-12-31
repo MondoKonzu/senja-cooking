@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:senja/data/collection_repository.dart';
 import 'package:senja/data/database.dart';
 import 'package:senja/data/label_repository.dart';
@@ -126,6 +127,40 @@ void main() {
     expect(d.photos, hasLength(1));
     expect(d.photos.single.path, isNot(photo));
     expect(photos.file(d.photos.single.path).readAsBytesSync(), [1, 2, 3]);
+  });
+
+  test('a QR code export leaves the photos out', () async {
+    final source = File('${tmp.path}/picked.jpg')..writeAsBytesSync([1, 2, 3]);
+    final photo = await photos.import(source.path);
+    final id = await published(carbonara.withPhotos([photo]));
+
+    final bytes = await files.export([id], photos: PhotoExport.none);
+    final file = RecipeFile.decode(bytes);
+    expect(file.files, isEmpty);
+    expect(file.recipes.single.containsKey('photos'), isFalse);
+    expect(bytes.length, lessThan(1200), reason: 'fits in a QR code');
+    final [copy] = await import(bytes);
+    final d = (await repo.getRecipe(copy))!;
+    expect(d.recipe.title, 'Carbonara');
+    expect(d.photos, isEmpty);
+  });
+
+  test('an animated QR code export carries only a smaller cover', () async {
+    File picked(String name, int w, int h) => File('${tmp.path}/$name')
+      ..writeAsBytesSync(img.encodeJpg(img.Image(width: w, height: h)));
+    final cover = await photos.import(picked('cover.jpg', 1000, 800).path);
+    final other = await photos.import(picked('other.jpg', 300, 300).path);
+    final id = await published(carbonara.withPhotos([cover, other]));
+
+    final file = RecipeFile.decode(
+        await files.export([id], photos: PhotoExport.cover));
+    expect(file.files, hasLength(1));
+    final small = img.decodeJpg(file.files.values.single)!;
+    expect((small.width, small.height), (400, 320));
+    final [copy] = await import(file.encode());
+    final d = (await repo.getRecipe(copy))!;
+    expect(d.photos, hasLength(1));
+    expect(photos.file(d.photos.single.path).existsSync(), isTrue);
   });
 
   test('zip files from older versions still import', () async {

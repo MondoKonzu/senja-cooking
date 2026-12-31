@@ -103,4 +103,11 @@ void main() {
     expect(parseShoppingMarkdown('# Title\n\nJust some notes.\n---\n'),
         isNull);
   });
+
+  test('QR payload reads back', () {
+    final payload = shoppingQrPayload(
+        shoppingListMarkdown('Weekend', [item('pane')], english));
+    expect(payload, '# Weekend\n\n- [ ] pane');
+    expect(parseShoppingMarkdown(payload)?.items, [item('pane')]);
+  });
 }

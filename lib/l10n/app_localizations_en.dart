@@ -657,6 +657,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get shoppingQrHint =>
+      'Scan it with Senja on the other phone: Shopping → Import → Scan QR code. Any camera app shows it as text.';
+
+  @override
   String get shoppingDefaultName => 'Shopping';
 
   @override
@@ -750,6 +754,45 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get shareAsMarkdownHint =>
       'Opens in any notes app and can be imported into this app';
+
+  @override
+  String get shareAsQr => 'As QR code';
+
+  @override
+  String get shareAsQrHint => 'To scan with Senja on another phone';
+
+  @override
+  String get qrTooLarge => 'Too large for a QR code';
+
+  @override
+  String get recipeQrScanHint =>
+      'Scan it with Senja on the other phone: Recipes → Import → Scan QR code.';
+
+  @override
+  String qrAnimatedHint(int seconds) {
+    return 'An animated code: keep the other phone\'s camera on it until its bar is full (about $seconds s).';
+  }
+
+  @override
+  String get qrIncludePhotos => 'Include photos';
+
+  @override
+  String get qrIncludePhotosHint =>
+      'Covers only, reduced: share the file for the originals';
+
+  @override
+  String get qrPhotosTooLarge => 'With photos it is too large for a QR code';
+
+  @override
+  String qrReceiving(int percent) {
+    return 'Receiving… $percent %';
+  }
+
+  @override
+  String get qrTransferFailed => 'The code was misread: keep the camera on it';
+
+  @override
+  String get shareFile => 'Share file';
 
   @override
   String get open => 'Open';
@@ -914,7 +957,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importFromFile => 'From a recipe file';
 
   @override
-  String get importShoppingList => 'Import a list from a file';
+  String get importShoppingList => 'Import a list';
+
+  @override
+  String get scanQr => 'Scan QR code';
+
+  @override
+  String get scanQrHint => 'Point at a recipe\'s or shopping list\'s QR code';
+
+  @override
+  String get scanQrUnknown => 'This QR code holds no recipe or shopping list';
+
+  @override
+  String get importListFromFile => 'From a file';
 
   @override
   String get linkDialogTitle => 'Import from link';

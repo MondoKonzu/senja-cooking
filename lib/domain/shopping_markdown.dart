@@ -85,3 +85,8 @@ final _rule = RegExp(r'^([-*_])(\s*\1){2,}$');
 /// a bare checkbox (group 2 when checked), then the text (group 3).
 final _item = RegExp(r'^(?:(?:[-*+]|\d+[.)])(?:\s+|$)(?:\[(?:([xX])|\s)\]\s*)?'
     r'|\[(?:([xX])|\s)\]\s*)(.*)$');
+
+/// What a list's QR code holds: its [shoppingListMarkdown], without the
+/// final newline, so any camera app shows the list as text.
+String shoppingQrPayload(String markdown) => markdown.trimRight();
+

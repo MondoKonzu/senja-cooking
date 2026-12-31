@@ -659,6 +659,10 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get shoppingQrHint =>
+      'Inquadralo con Senja sull\'altro telefono: Spesa → Importa → Scansiona QR code. Qualsiasi app fotocamera lo mostra come testo.';
+
+  @override
   String get shoppingDefaultName => 'Spesa';
 
   @override
@@ -752,6 +756,46 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get shareAsMarkdownHint =>
       'Si apre in qualsiasi app di note e si può importare in questa app';
+
+  @override
+  String get shareAsQr => 'Come QR code';
+
+  @override
+  String get shareAsQrHint => 'Da inquadrare con Senja su un altro telefono';
+
+  @override
+  String get qrTooLarge => 'Troppo grande per un QR code';
+
+  @override
+  String get recipeQrScanHint =>
+      'Inquadralo con Senja sull\'altro telefono: Ricette → Importa → Scansiona QR code.';
+
+  @override
+  String qrAnimatedHint(int seconds) {
+    return 'Un codice animato: tieni la fotocamera dell\'altro telefono puntata finché la barra non è piena (circa $seconds s).';
+  }
+
+  @override
+  String get qrIncludePhotos => 'Includi le foto';
+
+  @override
+  String get qrIncludePhotosHint =>
+      'Solo le copertine, ridotte: condividi il file per gli originali';
+
+  @override
+  String get qrPhotosTooLarge => 'Con le foto è troppo grande per un QR code';
+
+  @override
+  String qrReceiving(int percent) {
+    return 'Ricezione… $percent %';
+  }
+
+  @override
+  String get qrTransferFailed =>
+      'Il codice è stato letto male: continua a inquadrarlo';
+
+  @override
+  String get shareFile => 'Condividi file';
 
   @override
   String get open => 'Apri';
@@ -916,7 +960,21 @@ class AppLocalizationsIt extends AppLocalizations {
   String get importFromFile => 'Da un file ricetta';
 
   @override
-  String get importShoppingList => 'Importa una lista da file';
+  String get importShoppingList => 'Importa una lista';
+
+  @override
+  String get scanQr => 'Scansiona QR code';
+
+  @override
+  String get scanQrHint =>
+      'Inquadra il QR code di una ricetta o di una lista della spesa';
+
+  @override
+  String get scanQrUnknown =>
+      'Questo QR code non contiene una ricetta né una lista della spesa';
+
+  @override
+  String get importListFromFile => 'Da un file';
 
   @override
   String get linkDialogTitle => 'Importa da link';

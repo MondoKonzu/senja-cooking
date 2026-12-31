@@ -5,18 +5,20 @@ import '../../data/label_repository.dart';
 import '../../data/providers.dart';
 import '../../data/recipe_file.dart';
 import '../../data/recipe_repository.dart';
+import '../../domain/qr_frames.dart';
 import '../../domain/units.dart';
 import '../../l10n/app_localizations.dart';
 import '../format.dart';
+import '../qr.dart';
 
-enum _ShareFormat { text, file }
+enum _ShareFormat { text, file, qr }
 
 const _recipeTextSeparator = '\n\n---\n\n';
 const _pickerSheetMaxHeightFactor = 0.8;
 
-/// Asks how to share the published recipes among [ids] (readable text or a
-/// recipe file with their photos) and opens the share
-/// sheet. Drafts are never shared. [name] (a tag or collection) names the
+/// Asks how to share the published recipes among [ids] (readable text, a
+/// recipe file with their photos, or a QR code, animated when large, with
+/// reduced covers if wanted) and opens the share sheet or shows the code. Drafts are never shared. [name] (a tag or collection) names the
 /// file when there are several recipes. The recipe file also carries the
 /// collections in [collectionIds] (name, order and sort mode), so they are
 /// recreated on import; their recipes should be among [ids].
@@ -51,6 +53,8 @@ Future<void> shareRecipes(BuildContext context, WidgetRef ref, List<int> ids,
               l10n.shareAsTextHint),
           (_ShareFormat.file, Icons.description_outlined, l10n.shareAsFile,
               l10n.shareAsFileHint),
+          (_ShareFormat.qr, Icons.qr_code_2, l10n.shareAsQr,
+              l10n.shareAsQrHint),
         ])
           ListTile(
             leading: Icon(icon),
@@ -69,17 +73,44 @@ Future<void> shareRecipes(BuildContext context, WidgetRef ref, List<int> ids,
         .join(_recipeTextSeparator);
     return ref.read(shareTextProvider)(text, subject: subject, origin: origin);
   }
-  final bytes = await ref.read(recipeFilesProvider).export(
-      [for (final d in recipes) d.recipe.id],
-      collectionIds: collectionIds);
-  final base = fileNameFor(subject ?? l10n.recipesFileName);
-  await ref.read(shareFileProvider)(
-    bytes,
-    fileName: '$base.${RecipeFile.extensionFor(RecipeFileKind.recipes)}',
-    mimeType: RecipeFile.mimeType,
-    subject: subject,
-    origin: origin,
-  );
+  Future<void> shareFile() async {
+    final bytes = await ref.read(recipeFilesProvider).export(
+        [for (final d in recipes) d.recipe.id],
+        collectionIds: collectionIds);
+    final base = fileNameFor(subject ?? l10n.recipesFileName);
+    await ref.read(shareFileProvider)(
+      bytes,
+      fileName: '$base.${RecipeFile.extensionFor(RecipeFileKind.recipes)}',
+      mimeType: RecipeFile.mimeType,
+      subject: subject,
+      origin: origin,
+    );
+  }
+
+  if (format == _ShareFormat.file) return shareFile();
+  final files = ref.read(recipeFilesProvider);
+  final shown = [for (final d in recipes) d.recipe.id];
+  final bytes = await files.export(shown,
+      collectionIds: collectionIds, photos: PhotoExport.none);
+  if (!context.mounted) return;
+  if (bytes.length <= qrMaxAnimatedBytes) {
+    return showQrCode(
+      context,
+      subject ?? l10n.recipeCount(recipes.length),
+      bytes: bytes,
+      hint: l10n.recipeQrScanHint,
+      withPhotos: recipes.any((d) => d.photos.isNotEmpty)
+          ? () => files.export(shown,
+              collectionIds: collectionIds, photos: PhotoExport.cover)
+          : null,
+    );
+  }
+  ScaffoldMessenger.of(context)
+    ..clearSnackBars()
+    ..showSnackBar(SnackBar(
+      content: Text(l10n.qrTooLarge),
+      action: SnackBarAction(label: l10n.shareFile, onPressed: shareFile),
+    ));
 }
 
 /// Shares the published recipes with a tag, or a collection (in its

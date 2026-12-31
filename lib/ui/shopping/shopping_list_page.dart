@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../data/shopping_repository.dart';
+import '../../domain/qr_frames.dart';
 import '../../domain/shopping.dart';
 import '../../domain/shopping_markdown.dart';
 import '../../domain/units.dart';
@@ -14,11 +15,12 @@ import '../../l10n/app_localizations.dart';
 import '../empty_state.dart';
 import '../format.dart';
 import '../name_dialog.dart';
+import '../qr.dart';
 import '../recipes/share_recipes.dart';
 
 enum _ListAction { rename, clearChecked, delete }
 
-enum _ShareAs { text, markdown }
+enum _ShareAs { text, markdown, qr }
 
 /// One shopping list: type to add ("500 g flour"), tap to check off, swipe
 /// to delete. Checked items move to the bottom until cleared.
@@ -232,6 +234,8 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
                 l10n.shareAsTextHint),
             (_ShareAs.markdown, Icons.description_outlined,
                 l10n.shareAsMarkdown, l10n.shareAsMarkdownHint),
+            (_ShareAs.qr, Icons.qr_code_2, l10n.shareAsQr,
+                l10n.shareAsQrHint),
           ])
             ListTile(
               leading: Icon(icon),
@@ -259,15 +263,31 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
       ],
       (quantity, unit) => formatAmount(context, quantity, unit),
     );
-    await switch (as) {
-      _ShareAs.text => ref.read(shareTextProvider)(text,
-          subject: list.name, origin: origin),
-      _ShareAs.markdown => ref.read(shareFileProvider)(utf8.encode(text),
-          fileName: '${fileNameFor(list.name, fallback: 'shopping')}.md',
-          mimeType: 'text/markdown',
-          subject: list.name,
-          origin: origin),
-    };
+    Future<void> shareFile() => ref.read(shareFileProvider)(utf8.encode(text),
+        fileName: '${fileNameFor(list.name, fallback: 'shopping')}.md',
+        mimeType: 'text/markdown',
+        subject: list.name,
+        origin: origin);
+    switch (as) {
+      case _ShareAs.text:
+        await ref.read(shareTextProvider)(text,
+            subject: list.name, origin: origin);
+      case _ShareAs.markdown:
+        await shareFile();
+      case _ShareAs.qr:
+        final payload = shoppingQrPayload(text);
+        if (utf8.encode(payload).length <= qrMaxAnimatedBytes) {
+          await showQrCode(context, list.name,
+              text: payload, hint: l10n.shoppingQrHint);
+          return;
+        }
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(SnackBar(
+            content: Text(l10n.qrTooLarge),
+            action: SnackBarAction(label: l10n.shareFile, onPressed: shareFile),
+          ));
+    }
   }
 
   Future<void> _rename(ShoppingList list) {

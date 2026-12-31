@@ -1097,6 +1097,12 @@ abstract class AppLocalizations {
   /// **'New list “{name}”'**
   String newShoppingListNamed(String name);
 
+  /// No description provided for @shoppingQrHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan it with Senja on the other phone: Shopping → Import → Scan QR code. Any camera app shows it as text.'**
+  String get shoppingQrHint;
+
   /// No description provided for @shoppingDefaultName.
   ///
   /// In en, this message translates to:
@@ -1234,6 +1240,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Opens in any notes app and can be imported into this app'**
   String get shareAsMarkdownHint;
+
+  /// No description provided for @shareAsQr.
+  ///
+  /// In en, this message translates to:
+  /// **'As QR code'**
+  String get shareAsQr;
+
+  /// No description provided for @shareAsQrHint.
+  ///
+  /// In en, this message translates to:
+  /// **'To scan with Senja on another phone'**
+  String get shareAsQrHint;
+
+  /// No description provided for @qrTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Too large for a QR code'**
+  String get qrTooLarge;
+
+  /// No description provided for @recipeQrScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan it with Senja on the other phone: Recipes → Import → Scan QR code.'**
+  String get recipeQrScanHint;
+
+  /// No description provided for @qrAnimatedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'An animated code: keep the other phone\'s camera on it until its bar is full (about {seconds} s).'**
+  String qrAnimatedHint(int seconds);
+
+  /// No description provided for @qrIncludePhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Include photos'**
+  String get qrIncludePhotos;
+
+  /// No description provided for @qrIncludePhotosHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Covers only, reduced: share the file for the originals'**
+  String get qrIncludePhotosHint;
+
+  /// No description provided for @qrPhotosTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'With photos it is too large for a QR code'**
+  String get qrPhotosTooLarge;
+
+  /// No description provided for @qrReceiving.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving… {percent} %'**
+  String qrReceiving(int percent);
+
+  /// No description provided for @qrTransferFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The code was misread: keep the camera on it'**
+  String get qrTransferFailed;
+
+  /// No description provided for @shareFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Share file'**
+  String get shareFile;
 
   /// No description provided for @open.
   ///
@@ -1496,8 +1568,32 @@ abstract class AppLocalizations {
   /// No description provided for @importShoppingList.
   ///
   /// In en, this message translates to:
-  /// **'Import a list from a file'**
+  /// **'Import a list'**
   String get importShoppingList;
+
+  /// No description provided for @scanQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code'**
+  String get scanQr;
+
+  /// No description provided for @scanQrHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point at a recipe\'s or shopping list\'s QR code'**
+  String get scanQrHint;
+
+  /// No description provided for @scanQrUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'This QR code holds no recipe or shopping list'**
+  String get scanQrUnknown;
+
+  /// No description provided for @importListFromFile.
+  ///
+  /// In en, this message translates to:
+  /// **'From a file'**
+  String get importListFromFile;
 
   /// No description provided for @linkDialogTitle.
   ///

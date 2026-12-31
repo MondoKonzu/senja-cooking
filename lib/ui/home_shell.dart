@@ -10,6 +10,7 @@ import 'cook/cook_page.dart';
 import 'home/home_page.dart';
 import 'import_file.dart';
 import 'labels/labels_page.dart';
+import 'qr.dart';
 import 'recipes/import_link.dart';
 import 'recipes/recipe_editor_page.dart';
 import 'recipes/recipe_list.dart';
@@ -79,6 +80,13 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                     ),
                   ),
                   PopupMenuItem(
+                    value: () => scanQrCode(context, ref),
+                    child: ListTile(
+                      leading: const Icon(Icons.qr_code_scanner),
+                      title: Text(l10n.scanQr),
+                    ),
+                  ),
+                  PopupMenuItem(
                     value: () => pickAndImportFile(context, ref),
                     child: ListTile(
                       leading: const Icon(Icons.file_open_outlined),
@@ -90,10 +98,26 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             ),
           if (_index == 3)
             Consumer(
-              builder: (context, ref, _) => IconButton(
+              builder: (context, ref, _) => PopupMenuButton<VoidCallback>(
                 tooltip: l10n.importShoppingList,
                 icon: const Icon(Icons.download_outlined),
-                onPressed: () => pickAndImportFile(context, ref),
+                onSelected: (action) => action(),
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: () => scanQrCode(context, ref),
+                    child: ListTile(
+                      leading: const Icon(Icons.qr_code_scanner),
+                      title: Text(l10n.scanQr),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: () => pickAndImportFile(context, ref),
+                    child: ListTile(
+                      leading: const Icon(Icons.file_open_outlined),
+                      title: Text(l10n.importListFromFile),
+                    ),
+                  ),
+                ],
               ),
             ),
           const _ThemeButton(),

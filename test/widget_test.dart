@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show DatabaseConnection, Value;
@@ -10,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:image/image.dart' as img;
 import 'package:senja/data/collection_repository.dart';
 import 'package:senja/data/database.dart';
 import 'package:senja/data/label_repository.dart';
@@ -19,9 +21,13 @@ import 'package:senja/data/recipe_file.dart';
 import 'package:senja/data/providers.dart';
 import 'package:senja/data/recipe_repository.dart';
 import 'package:senja/data/settings_storage.dart';
+import 'package:senja/data/shopping_repository.dart';
 import 'package:senja/domain/collection_sort.dart';
 import 'package:senja/ui/cook/cook_page.dart';
+import 'package:flutter_zxing/flutter_zxing.dart' show BarcodeView;
+import 'package:senja/ui/qr.dart';
 import 'package:senja/ui/recipes/recipe_detail_page.dart';
+import 'package:senja/domain/qr_frames.dart';
 import 'package:senja/domain/recipe_input.dart';
 import 'package:senja/domain/season.dart';
 import 'package:senja/domain/units.dart';
@@ -51,6 +57,12 @@ void main() {
   /// What the file picker returns next.
   Uint8List? pickedFile;
 
+  /// What the QR scanner reads next.
+  ScannedQr? scanned;
+
+  /// A QR code holding [text].
+  ScannedQr textQr(String text) => (text: text, bytes: utf8.encode(text));
+
   /// Web pages for import from link, by address.
   final pages = <String, http.Response>{};
 
@@ -76,6 +88,7 @@ void main() {
                 {required fileName, required mimeType, subject, origin}) async =>
             sharedFiles[fileName] = bytes),
         pickFileProvider.overrideWithValue(() async => pickedFile),
+        scanQrProvider.overrideWithValue((context) async => scanned),
         incomingFilesProvider.overrideWithValue(incoming.stream),
         httpClientProvider.overrideWithValue(MockClient((request) async =>
             pages[request.url.toString()] ?? http.Response('', 404))),
@@ -283,7 +296,9 @@ void main() {
 
     Future<void> importList(String text) async {
       pickedFile = Uint8List.fromList(utf8.encode(text));
-      await tester.tap(find.byTooltip('Import a list from a file'));
+      await tester.tap(find.byTooltip('Import a list'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('From a file'));
       await tester.pumpAndSettle();
     }
 
@@ -326,6 +341,86 @@ void main() {
 
     await importList('Just some notes');
     expect(find.text("This file can't be read"), findsOneWidget);
+  });
+
+  testWidgets('shopping lists travel by QR code', (tester) async {
+    final shopping = ShoppingRepository(db);
+    final weekend = (await shopping.createList('Weekend'))!;
+    await shopping.addItems(weekend, [
+      const ShoppingItemInput('flour', quantity: 500, unit: Unit.g),
+    ]);
+    final big = (await shopping.createList('Party'))!;
+    await shopping.addItems(big, [
+      for (var i = 0; i < 80; i++) ShoppingItemInput('item number $i'),
+    ]);
+
+    await pumpApp(tester);
+    await tester.tap(find.text('Shopping').last);
+    await tester.pumpAndSettle();
+
+    Future<void> shareAsQr(String list) async {
+      await tester.tap(find.text(list));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Share'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('As QR code'));
+      // The QR code is encoded natively and shows progress meanwhile, so
+      // the page never settles here.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await shareAsQr('Weekend');
+    expect(find.textContaining('Scan it with Senja'), findsOneWidget);
+    expect(find.byType(BarcodeView), findsOneWidget);
+    await tester.pageBack();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Too long for one QR code: an animated one.
+    await shareAsQr('Party');
+    expect(find.textContaining('An animated code'), findsOneWidget);
+    final first = tester.widget<BarcodeView>(find.byType(BarcodeView)).bytes;
+    await tester.pump(qrFrameInterval);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(tester.widget<BarcodeView>(find.byType(BarcodeView)).bytes,
+        isNot(first), reason: 'the next frame');
+    await tester.pageBack();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    Future<void> scan(String? text) async {
+      scanned = text == null ? null : textQr(text);
+      await tester.tap(find.byTooltip('Import a list'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Scan QR code'));
+      await tester.pumpAndSettle();
+    }
+
+    await scan('# Dinner\n\n- [ ] 2 eggs\n- [x] bread');
+    expect(find.widgetWithText(DropdownButton<int>, 'New list “Dinner”'),
+        findsOneWidget);
+    await tester.tap(find.text('Add 2 items'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 items added to "Dinner"'), findsOneWidget);
+    final dinner = (await db.select(db.shoppingLists).get())
+        .singleWhere((l) => l.name == 'Dinner');
+    expect([
+      for (final i in await (db.select(db.shoppingItems)
+            ..where((i) => i.listId.equals(dinner.id)))
+          .get())
+        (i.name, i.quantity, i.isChecked),
+    ], [('eggs', 2.0, false), ('bread', null, true)]);
+
+    await scan('https://example.com');
+    expect(find.text('This QR code holds no recipe or shopping list'),
+        findsOneWidget);
+    await scan(null); // closed the scanner
+    expect(await db.select(db.shoppingLists).get(), hasLength(3));
   });
 
   testWidgets('ingredients go to the shopping list from a recipe and cook',
@@ -1187,6 +1282,151 @@ Steps
     expect(file.recipes.single['title'], 'Pasta e fagioli');
   });
 
+  testWidgets('a recipe travels by QR code', (tester) async {
+    final repo = RecipeRepository(db, PhotoStorage(tmp));
+    await repo.publish(await repo.save(
+        null,
+        const RecipeInput(title: 'Pesto', steps: ['Blend basil and oil'])));
+    final random = Random(1);
+    String noise(int length) => String.fromCharCodes(
+        [for (var j = 0; j < length; j++) 97 + random.nextInt(26)]);
+    // Random text doesn't compress: too long for one QR code, then for an
+    // animated one.
+    await repo.publish(await repo.save(null,
+        RecipeInput(title: 'Long', steps: [for (var i = 0; i < 40; i++) noise(80)])));
+    await repo.publish(await repo.save(null,
+        RecipeInput(title: 'Epic', steps: [for (var i = 0; i < 120; i++) noise(1000)])));
+
+    await pumpApp(tester);
+    await tester.tap(find.text('Recipes').last);
+    await tester.pumpAndSettle();
+
+    Future<void> shareAsQr(String title) async {
+      await tester.tap(find.text(title));
+      await tester.pumpAndSettle();
+      await recipeMenu(tester, 'Share');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('As QR code'));
+      // Encoded natively, with progress meanwhile: never settles.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    Future<void> leaveQr() async {
+      await tester.pageBack();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+
+    await shareAsQr('Pesto');
+    expect(find.byType(BarcodeView), findsOneWidget);
+    expect(find.textContaining('Recipes → Import'), findsOneWidget);
+    expect(find.textContaining('An animated code'), findsNothing);
+    expect(find.text('Include photos'), findsNothing, reason: 'none to add');
+    await leaveQr();
+
+    await shareAsQr('Long');
+    expect(find.byType(BarcodeView), findsOneWidget);
+    expect(find.textContaining('An animated code'), findsOneWidget);
+    await leaveQr();
+
+    await shareAsQr('Epic');
+    expect(find.text('Too large for a QR code'), findsOneWidget);
+    await tester.tap(find.widgetWithText(SnackBarAction, 'Share file'));
+    await tester.pumpAndSettle();
+    expect(sharedFiles.keys, ['epic.snj']);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    Future<void> scan(ScannedQr? code) async {
+      scanned = code;
+      await tester.tap(find.byTooltip('Import'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Scan QR code'));
+      await tester.pumpAndSettle();
+    }
+
+    final bytes = RecipeFile(RecipeFileKind.recipes, {
+      'recipes': [
+        {'title': 'Gazpacho', 'steps': ['Blend']},
+      ],
+    }).encode();
+    await scan((text: '', bytes: bytes));
+    expect(find.byType(RecipeDetailPage), findsOneWidget);
+    expect(find.text('Gazpacho'), findsWidgets);
+    final gazpacho = (await db.select(db.recipes).get())
+        .singleWhere((r) => r.title == 'Gazpacho');
+    expect(gazpacho.isDraft, isFalse);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await scan(textQr('hello'));
+    expect(find.text('This QR code holds no recipe or shopping list'),
+        findsOneWidget);
+  });
+
+  testWidgets('a QR code can carry the reduced cover', (tester) async {
+    final storage = PhotoStorage(tmp);
+    final repo = RecipeRepository(db, storage);
+    await tester.runAsync(() async {
+      // Colored squares: a blank image would shrink to almost nothing.
+      final random = Random(1);
+      final image = img.Image(width: 1200, height: 900);
+      for (var y = 0; y < 900; y += 100) {
+        for (var x = 0; x < 1200; x += 100) {
+          img.fillRect(image, x1: x, y1: y, x2: x + 99, y2: y + 99,
+              color: img.ColorRgb8(random.nextInt(256), random.nextInt(256),
+                  random.nextInt(256)));
+        }
+      }
+      final picked = File('${tmp.path}/picked.jpg')
+        ..writeAsBytesSync(img.encodeJpg(image));
+      final photo = await storage.import(picked.path);
+      await repo.publish(await repo.save(
+          null,
+          RecipeInput(
+              title: 'Pesto', steps: const ['Blend'], photos: [photo])));
+    });
+
+    await pumpApp(tester);
+    await tester.tap(find.text('Recipes').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pesto'));
+    await tester.pumpAndSettle();
+    await recipeMenu(tester, 'Share');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('As QR code'));
+    await tester.pump();
+    // The cover is read and shrunk for real (file IO, an isolate): each
+    // step completes in runAsync and goes on at the next pump.
+    bool loading() =>
+        find.text('Include photos').evaluate().isEmpty ||
+        find.byType(CircularProgressIndicator).evaluate().isNotEmpty;
+    for (var i = 0; i < 50 && loading(); i++) {
+      await tester.runAsync(
+          () => Future.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+    }
+    await tester.pump(const Duration(seconds: 1));
+
+    SwitchListTile photos() =>
+        tester.widget(find.widgetWithText(SwitchListTile, 'Include photos'));
+    expect(photos().value, isTrue);
+    expect(find.textContaining('An animated code'), findsOneWidget,
+        reason: 'a photo needs more than one code');
+    await tester.tap(find.text('Include photos'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(photos().value, isFalse);
+    expect(find.textContaining('An animated code'), findsNothing);
+    expect(find.byType(BarcodeView), findsOneWidget);
+    await tester.pageBack();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('share several selected recipes', (tester) async {
     final repo = RecipeRepository(db, PhotoStorage(tmp));
     for (final title in ['Pesto', 'Soup']) {
@@ -1204,6 +1444,7 @@ Steps
     await tester.tap(find.byTooltip('Share'));
     await tester.pumpAndSettle();
     expect(find.text('Share 2 recipes'), findsOneWidget);
+    expect(find.text('As QR code'), findsOneWidget);
     await tester.tap(find.text('As recipe file'));
     await tester.pumpAndSettle();
     final file = RecipeFile.decode(sharedFiles['recipes.snj']!);
